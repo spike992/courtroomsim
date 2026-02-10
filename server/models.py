@@ -1,0 +1,32 @@
+from dataclasses import dataclass, field
+from typing import Dict, List, Optional
+from enum import Enum
+import uuid
+
+class Role(str, Enum):
+    JUDGE = "JUDGE"
+    PLAINTIFF = "PLAINTIFF"
+    DEFENDANT = "DEFENDANT"
+
+class Phase(str, Enum):
+    INIT = "INIT"
+    OPENING = "OPENING"
+    EVIDENCE = "EVIDENCE"
+    DEBATE = "DEBATE"
+    JUDGE_QUESTIONS = "JUDGE_QUESTIONS"
+    FINAL = "FINAL"
+    VERDICT = "VERDICT"
+
+@dataclass
+class Player:
+    id: str
+    username: str
+    role: Optional[Role] = None
+    ws: any = None
+
+@dataclass
+class GameRoom:
+    room_id: str = field(default_factory=lambda: str(uuid.uuid4()))
+    phase: Phase = Phase.INIT
+    players: Dict[str, Player] = field(default_factory=dict)
+    truth: Optional[str] = None
