@@ -6,15 +6,19 @@ from models import Player
 
 app = FastAPI()
 
+CLIENT_ROOMS: dict[str, str] = {}
+
+
+# --------------------------------------------------
+# HELPERS
+# --------------------------------------------------
 
 async def broadcast_player_list(room):
-    """
-    Pošlje seznam vseh igralcev v lobby vsem clientom v sobi.
-    """
     players = [
         {
             "id": p.id,
-            "username": p.username
+            "username": p.username,
+            "role": p.role
         }
         for p in room.players.values()
     ]
@@ -28,14 +32,43 @@ async def broadcast_player_list(room):
         })
 
 
+async def remove_player_from_room(client_id: str):
+    """
+    Odstrani igralca iz sobe in broadcasta update.
+    """
+    if client_id not in CLIENT_ROOMS:
+        return
+
+    room_code = CLIENT_ROOMS[client_id]
+    room = get_or_create_room(room_code)
+
+    if client_id in room.players:
+        username = room.players[client_id].username
+        del room.players[client_id]
+        print(f"[REMOVE] {username} removed from room {room_code}")
+        await broadcast_player_list(room)
+
+    del CLIENT_ROOMS[client_id]
+
+
+def username_exists(room, username: str) -> bool:
+    for p in room.players.values():
+        if p.username.lower() == username.lower():
+            return True
+    return False
+
+
+# --------------------------------------------------
+# WEBSOCKET
+# --------------------------------------------------
+
 @app.websocket("/ws")
 async def ws_endpoint(ws: WebSocket):
     await ws.accept()
 
     client_id = str(uuid.uuid4())
-    room = None
 
-    #CONNECT_OK
+    # CONNECT_OK
     await ws.send_json({
         "type": "CONNECT_OK",
         "payload": {
@@ -49,8 +82,11 @@ async def ws_endpoint(ws: WebSocket):
             mtype = msg.get("type")
             payload = msg.get("payload", {})
 
-            #JOIN_ROOM
+            # -----------------------------
+            # JOIN ROOM
+            # -----------------------------
             if mtype == "JOIN_ROOM":
+
                 room_code = payload.get("room_code")
                 username = payload.get("username")
 
@@ -63,15 +99,35 @@ async def ws_endpoint(ws: WebSocket):
                     })
                     continue
 
+                # Če je že v sobi → odstrani
+                if client_id in CLIENT_ROOMS:
+                    old_room = CLIENT_ROOMS[client_id]
+                    if old_room != room_code:
+                        await remove_player_from_room(client_id)
+
                 room = get_or_create_room(room_code)
 
+                # Preveri duplicate username
+                if username_exists(room, username):
+                    await ws.send_json({
+                        "type": "ERROR",
+                        "payload": {
+                            "reason": "USERNAME_ALREADY_EXISTS"
+                        }
+                    })
+                    continue
+
+                #Dodaj igralca
                 room.players[client_id] = Player(
                     id=client_id,
                     username=username,
                     ws=ws
                 )
 
-                # potrditev clientu
+                CLIENT_ROOMS[client_id] = room_code
+
+                print(f"[JOIN] {username} joined room {room_code}")
+
                 await ws.send_json({
                     "type": "ROOM_JOINED",
                     "payload": {
@@ -80,17 +136,43 @@ async def ws_endpoint(ws: WebSocket):
                     }
                 })
 
-                # obvesti vse v lobbyju
                 await broadcast_player_list(room)
 
+
+            #-----------------------------
+            # SELECT ROLE
+            #-----------------------------
+            if mtype == "SELECT_ROLE":
+
+                selected_role = payload.get("role")
+                print(f"{room.players[client_id].username} selected {selected_role}")
+                if client_id not in CLIENT_ROOMS:
+                    continue
+
+                room_code = CLIENT_ROOMS[client_id]
+                room = get_or_create_room(room_code)
+
+                # preveri ali je role že zasedena
+                for p in room.players.values():
+                    if p.role == selected_role:
+                        await ws.send_json({
+                            "type": "ERROR",
+                            "payload": {"reason": "ROLE_TAKEN"}
+                        })
+                        break
+                else:
+                    # dodeli role
+                    room.players[client_id].role = selected_role
+
+                    await broadcast_player_list(room)
+
+    # -----------------------------
+    # DISCONNECT
+    # -----------------------------
     except WebSocketDisconnect:
-        # DISCONNECT cleanup
-        if room and client_id in room.players:
-            del room.players[client_id]
-            await broadcast_player_list(room)
+        print(f"[DISCONNECT] client {client_id}")
+        await remove_player_from_room(client_id)
 
     except Exception as e:
-        print("WebSocket error:", e)
-        if room and client_id in room.players:
-            del room.players[client_id]
-            await broadcast_player_list(room)
+        print(f"[ERROR] {e}")
+        await remove_player_from_room(client_id)

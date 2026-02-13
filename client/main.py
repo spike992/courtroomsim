@@ -3,15 +3,24 @@ from PySide6.QtWidgets import QMainWindow
 from app import create_app
 from network import NetworkClient
 from ui.lobby import LobbyScreen
+from state import STATE
+from PySide6.QtWidgets import QStackedWidget
+from ui.role_reveal import RoleRevealScreen
 
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
         self.setWindowTitle("Court of Lies")
         self.resize(900, 600)
+        self.stack = QStackedWidget()
 
         self.lobby = LobbyScreen()
-        self.setCentralWidget(self.lobby)
+        self.lobby = LobbyScreen()
+        self.role_reveal = RoleRevealScreen()
+
+        self.stack.addWidget(self.lobby)
+        self.stack.addWidget(self.role_reveal)
+        self.setCentralWidget(self.stack)
 
         self.net = NetworkClient()
         self._connect_signals()
@@ -23,8 +32,24 @@ class MainWindow(QMainWindow):
 
         self.lobby.join_btn.clicked.connect(self.join_room)
 
+        self.lobby.judge_btn.clicked.connect(
+            lambda: self.select_role("JUDGE")
+        )
+
+        self.lobby.plaintiff_btn.clicked.connect(
+            lambda: self.select_role("PLAINTIFF")
+        )
+
+        self.lobby.defendant_btn.clicked.connect(
+            lambda: self.select_role("DEFENDANT")
+        )
+
     def on_connected(self):
         self.lobby.status.setText("Connected to server")
+
+
+    def select_role(self, role):
+        self.net.send("SELECT_ROLE", {"role": role})
 
     def join_room(self):
         username = self.lobby.username_input.text().strip()
@@ -46,15 +71,25 @@ class MainWindow(QMainWindow):
         print("SERVER:", msg)
 
         if msg["type"] == "ROOM_JOINED":
+            STATE.client_id = msg["payload"]["client_id"]
             self.lobby.status.setText(
                 f"Joined room {msg['payload']['room_id']}"
             )
 
+        #roles
         if msg["type"] == "PLAYER_LIST_UPDATE":
             self.lobby.player_list.clear()
             for p in msg["payload"]["players"]:
-                self.lobby.player_list.addItem(p["username"])
-                
+                role = p["role"] if p["role"] else "—"
+                self.lobby.player_list.addItem(f"{p['username']} [{role}]")
+
+        if msg["type"] == "ROLE_ASSIGN":
+            role = msg["payload"]["role"]
+            STATE.role = role
+
+            self.role_reveal.show_role(role)
+            self.stack.setCurrentWidget(self.role_reveal)                
+
 if __name__ == "__main__":
     app = create_app()
     window = MainWindow()

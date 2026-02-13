@@ -31,3 +31,11 @@ class LobbyScreen(QWidget):
 
         self.player_list = QListWidget()
         layout.addWidget(self.player_list)
+        
+        self.judge_btn = QPushButton("Judge")
+        self.plaintiff_btn = QPushButton("Plaintiff")
+        self.defendant_btn = QPushButton("Defendant")
+
+        layout.addWidget(self.judge_btn)
+        layout.addWidget(self.plaintiff_btn)
+        layout.addWidget(self.defendant_btn)
