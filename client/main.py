@@ -6,6 +6,7 @@ from ui.lobby import LobbyScreen
 from state import STATE
 from PySide6.QtWidgets import QStackedWidget
 from ui.role_reveal import RoleRevealScreen
+from ui.case_screen import CaseScreen
 
 class MainWindow(QMainWindow):
     def __init__(self):
@@ -15,11 +16,13 @@ class MainWindow(QMainWindow):
         self.stack = QStackedWidget()
 
         self.lobby = LobbyScreen()
-        self.lobby = LobbyScreen()
         self.role_reveal = RoleRevealScreen()
 
+        self.case_screen = CaseScreen()
+        self.stack.addWidget(self.case_screen)
         self.stack.addWidget(self.lobby)
         self.stack.addWidget(self.role_reveal)
+        self.stack.setCurrentWidget(self.lobby)
         self.setCentralWidget(self.stack)
 
         self.net = NetworkClient()
@@ -43,7 +46,7 @@ class MainWindow(QMainWindow):
         self.lobby.defendant_btn.clicked.connect(
             lambda: self.select_role("DEFENDANT")
         )
-
+        self.lobby.voice_toggle.toggled.connect(self.set_voice_chat)
         self.lobby.start_btn.clicked.connect(self.start_game)
 
     def on_connected(self):
@@ -51,6 +54,10 @@ class MainWindow(QMainWindow):
 
     def start_game(self):
         self.net.send("START_GAME", {})
+
+    def set_voice_chat(self, checked: bool):
+        # samo host bo imel enabled toggle (spodaj v update)
+        self.net.send("SET_VOICE_CHAT", {"enabled": checked})
 
     def select_role(self, role):
         STATE.role = role  # MVP (kasneje raje potrdi iz serverja)
@@ -86,6 +93,8 @@ class MainWindow(QMainWindow):
             self.lobby.player_list.clear()
             players = msg["payload"]["players"]
             host_id = msg["payload"].get("host_id")
+            settings = msg["payload"].get("settings", {})
+            enabled = settings.get("voice_chat_enabled", False)
 
             for p in msg["payload"]["players"]:
                 role = p["role"] if p["role"] else "—"
@@ -95,7 +104,13 @@ class MainWindow(QMainWindow):
             self.lobby.update_role_buttons(players, my_role=STATE.role)
 
             i_am_host = (STATE.client_id == host_id)
+
             self.lobby.start_btn.setVisible(i_am_host)
+            # pokaži stanje vsem, spreminja lahko samo host
+            self.lobby.voice_toggle.blockSignals(True)
+            self.lobby.voice_toggle.setChecked(enabled)
+            self.lobby.voice_toggle.blockSignals(False)
+            self.lobby.voice_toggle.setEnabled(i_am_host)
 
             roles = {p["role"] for p in players if p["role"]}
             ready = (roles == {"JUDGE", "PLAINTIFF", "DEFENDANT"})
@@ -107,7 +122,13 @@ class MainWindow(QMainWindow):
             STATE.role = role
 
             self.role_reveal.show_role(role)
-            self.stack.setCurrentWidget(self.role_reveal)                
+            self.stack.setCurrentWidget(self.role_reveal)
+
+
+        if msg["type"] == "CASE_ASSIGNED":
+            self.case_screen.set_case(msg["payload"])
+            self.stack.setCurrentWidget(self.case_screen)            
+
 
 if __name__ == "__main__":
     app = create_app()

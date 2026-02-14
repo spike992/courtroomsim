@@ -1,6 +1,6 @@
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QLabel, QLineEdit,
-    QPushButton, QListWidget
+    QPushButton, QListWidget, QCheckBox
 )
 from PySide6.QtCore import Qt
 
@@ -29,9 +29,12 @@ class LobbyScreen(QWidget):
         self.status = QLabel("Not connected")
         layout.addWidget(self.status)
 
+        self.voice_toggle = QCheckBox("Voice chat")
+        layout.addWidget(self.voice_toggle)
+
         self.player_list = QListWidget()
         layout.addWidget(self.player_list)
-        
+
         self.judge_btn = QPushButton("Judge")
         self.plaintiff_btn = QPushButton("Plaintiff")
         self.defendant_btn = QPushButton("Defendant")

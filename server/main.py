@@ -3,6 +3,8 @@ import uuid
 
 from rooms import get_or_create_room
 from models import Player
+from cases import get_random_case, case_view_for_role
+
 
 app = FastAPI()
 
@@ -28,7 +30,10 @@ async def broadcast_player_list(room):
             "type": "PLAYER_LIST_UPDATE",
             "payload": {
                 "players": players,
-                "host_id": room.host_id
+                "host_id": room.host_id,
+                "settings": {
+                    "voice_chat_enabled": room.voice_chat_enabled
+                }
             }
         })
 
@@ -60,7 +65,7 @@ def username_exists(room, username: str) -> bool:
             return True
     return False
 
-
+ 
 # --------------------------------------------------
 # WEBSOCKET
 # --------------------------------------------------
@@ -149,13 +154,14 @@ async def ws_endpoint(ws: WebSocket):
             #-----------------------------
             if mtype == "SELECT_ROLE":
 
-                selected_role = payload.get("role")
-                print(f"{room.players[client_id].username} selected {selected_role}")
                 if client_id not in CLIENT_ROOMS:
                     continue
 
                 room_code = CLIENT_ROOMS[client_id]
                 room = get_or_create_room(room_code)
+
+                selected_role = payload.get("role")
+                print(f"{room.players[client_id].username} selected {selected_role}")
 
                 # preveri ali je role že zasedena
                 for p in room.players.values():
@@ -172,14 +178,36 @@ async def ws_endpoint(ws: WebSocket):
                     await broadcast_player_list(room)
 
             #-----------------------------
-            # START GAME
+            # SET VOICE CHAT    
             #-----------------------------
-            if mtype == "START_GAME":
+            if mtype == "SET_VOICE_CHAT":
                 if client_id not in CLIENT_ROOMS:
                     continue
 
                 room_code = CLIENT_ROOMS[client_id]
                 room = get_or_create_room(room_code)
+
+                if room.host_id != client_id:
+                    await ws.send_json({"type": "ERROR", "payload": {"reason": "NOT_HOST"}})
+                    continue
+
+                enabled = bool(payload.get("enabled", False))
+                room.voice_chat_enabled = enabled
+
+                await broadcast_player_list(room)
+
+            #-----------------------------
+            # START GAME
+            #-----------------------------
+            if mtype == "START_GAME":
+                if client_id not in CLIENT_ROOMS:
+                    continue
+                
+                room_code = CLIENT_ROOMS[client_id]
+                room = get_or_create_room(room_code)
+
+                case = get_random_case()
+                room.case_id = case.case_id
 
                 # samo host lahko starta
                 if room.host_id != client_id:
@@ -204,6 +232,14 @@ async def ws_endpoint(ws: WebSocket):
                         "type": "ROLE_ASSIGN",
                         "payload": {"role": p.role}
                     })
+
+                for p in room.players.values():
+                    await p.ws.send_json({
+                        "type": "CASE_ASSIGNED",
+                        "payload": case_view_for_role(case, p.role)
+                    })
+
+                    
     # -----------------------------
     # DISCONNECT
     # -----------------------------
