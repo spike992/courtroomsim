@@ -39,3 +39,28 @@ class LobbyScreen(QWidget):
         layout.addWidget(self.judge_btn)
         layout.addWidget(self.plaintiff_btn)
         layout.addWidget(self.defendant_btn)
+
+        self.start_btn = QPushButton("Start Game")
+        self.start_btn.setEnabled(False)
+        layout.addWidget(self.start_btn)
+
+    def update_role_buttons(self, players, my_role=None):
+        taken = {p.get("role") for p in players if p.get("role")}
+        taken.discard(None)
+
+        def style(btn, role_name):
+            # locked, če je zasedena in ni moja
+            locked = role_name in taken and my_role != role_name
+            btn.setEnabled(not locked)
+
+            if my_role == role_name:
+                btn.setStyleSheet("font-weight: bold; border: 2px solid #e5e7eb;")
+            else:
+                btn.setStyleSheet("")
+
+        style(self.judge_btn, "JUDGE")
+        style(self.plaintiff_btn, "PLAINTIFF")
+        style(self.defendant_btn, "DEFENDANT")
+
+        # če si ti že izbral vlogo, jo označi (optional)
+        # (to rabi, da main.py poda še moj_role spodaj)

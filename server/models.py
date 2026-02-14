@@ -30,3 +30,4 @@ class GameRoom:
     phase: Phase = Phase.INIT
     players: Dict[str, Player] = field(default_factory=dict)
     truth: Optional[str] = None
+    host_id: str | None = None

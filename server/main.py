@@ -27,7 +27,8 @@ async def broadcast_player_list(room):
         await p.ws.send_json({
             "type": "PLAYER_LIST_UPDATE",
             "payload": {
-                "players": players
+                "players": players,
+                "host_id": room.host_id
             }
         })
 
@@ -47,7 +48,9 @@ async def remove_player_from_room(client_id: str):
         del room.players[client_id]
         print(f"[REMOVE] {username} removed from room {room_code}")
         await broadcast_player_list(room)
-
+    # če je host odšel, izberi novega
+    if room.host_id == client_id:
+        room.host_id = next(iter(room.players.keys()), None)
     del CLIENT_ROOMS[client_id]
 
 
@@ -127,6 +130,8 @@ async def ws_endpoint(ws: WebSocket):
                 CLIENT_ROOMS[client_id] = room_code
 
                 print(f"[JOIN] {username} joined room {room_code}")
+                if room.host_id is None:
+                    room.host_id = client_id
 
                 await ws.send_json({
                     "type": "ROOM_JOINED",
@@ -166,6 +171,39 @@ async def ws_endpoint(ws: WebSocket):
 
                     await broadcast_player_list(room)
 
+            #-----------------------------
+            # START GAME
+            #-----------------------------
+            if mtype == "START_GAME":
+                if client_id not in CLIENT_ROOMS:
+                    continue
+
+                room_code = CLIENT_ROOMS[client_id]
+                room = get_or_create_room(room_code)
+
+                # samo host lahko starta
+                if room.host_id != client_id:
+                    await ws.send_json({
+                        "type": "ERROR",
+                        "payload": {"reason": "NOT_HOST"}
+                    })
+                    continue
+
+                # preveri role ready
+                roles = {p.role for p in room.players.values() if p.role}
+                if roles != {"JUDGE", "PLAINTIFF", "DEFENDANT"}:
+                    await ws.send_json({
+                        "type": "ERROR",
+                        "payload": {"reason": "ROLES_NOT_READY"}
+                    })
+                    continue
+
+                # pošlji vsakemu njegovo ROLE_ASSIGN (to sproži role reveal)
+                for p in room.players.values():
+                    await p.ws.send_json({
+                        "type": "ROLE_ASSIGN",
+                        "payload": {"role": p.role}
+                    })
     # -----------------------------
     # DISCONNECT
     # -----------------------------

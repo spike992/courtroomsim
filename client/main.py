@@ -44,11 +44,16 @@ class MainWindow(QMainWindow):
             lambda: self.select_role("DEFENDANT")
         )
 
+        self.lobby.start_btn.clicked.connect(self.start_game)
+
     def on_connected(self):
         self.lobby.status.setText("Connected to server")
 
+    def start_game(self):
+        self.net.send("START_GAME", {})
 
     def select_role(self, role):
+        STATE.role = role  # MVP (kasneje raje potrdi iz serverja)
         self.net.send("SELECT_ROLE", {"role": role})
 
     def join_room(self):
@@ -79,9 +84,23 @@ class MainWindow(QMainWindow):
         #roles
         if msg["type"] == "PLAYER_LIST_UPDATE":
             self.lobby.player_list.clear()
+            players = msg["payload"]["players"]
+            host_id = msg["payload"].get("host_id")
+
             for p in msg["payload"]["players"]:
                 role = p["role"] if p["role"] else "—"
                 self.lobby.player_list.addItem(f"{p['username']} [{role}]")
+                 # posodobi role gumbe
+
+            self.lobby.update_role_buttons(players, my_role=STATE.role)
+
+            i_am_host = (STATE.client_id == host_id)
+            self.lobby.start_btn.setVisible(i_am_host)
+
+            roles = {p["role"] for p in players if p["role"]}
+            ready = (roles == {"JUDGE", "PLAINTIFF", "DEFENDANT"})
+            self.lobby.start_btn.setEnabled(i_am_host and ready)
+
 
         if msg["type"] == "ROLE_ASSIGN":
             role = msg["payload"]["role"]
