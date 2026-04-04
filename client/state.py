@@ -5,5 +5,6 @@ class ClientState:
         self.role = None
         self.phase = None
         self.public_case = None
+        self.case_payload = None
 
 STATE = ClientState()

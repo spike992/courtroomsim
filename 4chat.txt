@@ -1,0 +1,1012 @@
+client:
+main.py:
+import sys
+from PySide6.QtWidgets import QMainWindow
+from app import create_app
+from network import NetworkClient
+from ui.lobby import LobbyScreen
+from state import STATE
+from PySide6.QtWidgets import QStackedWidget
+from ui.role_reveal import RoleRevealScreen
+from ui.case_screen import CaseScreen
+from PySide6.QtGui import QAction
+from ui.case_dialog import CaseDialog
+
+class MainWindow(QMainWindow):
+    def __init__(self):
+        super().__init__()
+        self.setWindowTitle("Court of Lies")
+        self.resize(900, 600)
+        self.stack = QStackedWidget()
+
+        self.lobby = LobbyScreen()
+        self.role_reveal = RoleRevealScreen()
+
+        self.case_screen = CaseScreen()
+        self.stack.addWidget(self.case_screen)
+        self.stack.addWidget(self.lobby)
+        self.stack.addWidget(self.role_reveal)
+        self.stack.setCurrentWidget(self.lobby)
+        self.setCentralWidget(self.stack)
+
+        self.case_dialog = CaseDialog(self)
+
+        tb = self.addToolBar("Game")
+        self.case_action = QAction("Case", self)
+        self.case_action.setEnabled(False)
+        self.case_action.triggered.connect(self.show_case_details)
+        tb.addAction(self.case_action)
+
+        self.net = NetworkClient()
+        self._connect_signals()
+        self.net.start()
+
+    def _connect_signals(self):
+        self.net.signals.connected.connect(self.on_connected)
+        self.net.signals.message_received.connect(self.on_message)
+
+        self.lobby.join_btn.clicked.connect(self.join_room)
+
+        self.lobby.judge_btn.clicked.connect(
+            lambda: self.select_role("JUDGE")
+        )
+
+        self.lobby.plaintiff_btn.clicked.connect(
+            lambda: self.select_role("PLAINTIFF")
+        )
+
+        self.lobby.defendant_btn.clicked.connect(
+            lambda: self.select_role("DEFENDANT")
+        )
+        self.lobby.voice_toggle.toggled.connect(self.set_voice_chat)
+        self.lobby.start_btn.clicked.connect(self.start_game)
+
+    def on_connected(self):
+        self.lobby.status.setText("Connected to server")
+
+    def start_game(self):
+        self.net.send("START_GAME", {})
+
+    def set_voice_chat(self, checked: bool):
+        # samo host bo imel enabled toggle (spodaj v update)
+        self.net.send("SET_VOICE_CHAT", {"enabled": checked})
+
+    def select_role(self, role):
+        STATE.role = role  # MVP (kasneje raje potrdi iz serverja)
+        self.net.send("SELECT_ROLE", {"role": role})
+
+    def show_case_details(self):
+        if not STATE.case_payload:
+            return
+        self.case_dialog.set_case(STATE.case_payload)
+        self.case_dialog.exec()
+
+    def join_room(self):
+        username = self.lobby.username_input.text().strip()
+        room = self.lobby.room_input.text().strip()
+
+        if not username or not room:
+            self.lobby.status.setText("Enter username and room code")
+            return
+
+        self.lobby.status.setText(f"Joining room {room} as {username}...")
+
+        self.net.send("JOIN_ROOM", {
+            "room_code": room,
+            "username": username
+        })
+
+
+    def on_message(self, msg):
+        print("SERVER:", msg)
+
+        if msg["type"] == "ROOM_JOINED":
+            STATE.client_id = msg["payload"]["client_id"]
+            self.lobby.status.setText(
+                f"Joined room {msg['payload']['room_id']}"
+            )
+
+        #roles
+        if msg["type"] == "PLAYER_LIST_UPDATE":
+            self.lobby.player_list.clear()
+            players = msg["payload"]["players"]
+            host_id = msg["payload"].get("host_id")
+            settings = msg["payload"].get("settings", {})
+            enabled = settings.get("voice_chat_enabled", False)
+
+            for p in msg["payload"]["players"]:
+                role = p["role"] if p["role"] else "—"
+                self.lobby.player_list.addItem(f"{p['username']} [{role}]")
+                 # posodobi role gumbe
+
+            self.lobby.update_role_buttons(players, my_role=STATE.role)
+
+            i_am_host = (STATE.client_id == host_id)
+
+            self.lobby.start_btn.setVisible(i_am_host)
+            # pokaži stanje vsem, spreminja lahko samo host
+            self.lobby.voice_toggle.blockSignals(True)
+            self.lobby.voice_toggle.setChecked(enabled)
+            self.lobby.voice_toggle.blockSignals(False)
+            self.lobby.voice_toggle.setEnabled(i_am_host)
+
+            roles = {p["role"] for p in players if p["role"]}
+            ready = (roles == {"JUDGE", "PLAINTIFF", "DEFENDANT"})
+            self.lobby.start_btn.setEnabled(i_am_host and ready)
+
+
+        if msg["type"] == "ROLE_ASSIGN":
+            role = msg["payload"]["role"]
+            STATE.role = role
+
+            self.role_reveal.show_role(role)
+            self.stack.setCurrentWidget(self.role_reveal)
+
+
+        if msg["type"] == "CASE_ASSIGNED":
+            STATE.case_payload = msg["payload"]
+            self.case_action.setEnabled(True)
+            self.case_screen.set_case(msg["payload"])
+            self.stack.setCurrentWidget(self.case_screen)            
+
+
+if __name__ == "__main__":
+    app = create_app()
+    window = MainWindow()
+    window.show()
+    sys.exit(app.exec())
+	
+	
+	
+
+# app.py
+from PySide6.QtWidgets import QApplication
+import sys
+
+def create_app():
+    app = QApplication(sys.argv)
+
+    app.setStyle("Fusion")
+    app.setStyleSheet("""
+        QWidget {
+            background-color: #0f172a;
+            color: #e5e7eb;
+            font-family: Segoe UI;
+            font-size: 13px;
+        }
+        QPushButton {
+            background-color: #1f2933;
+            padding: 8px;
+            border-radius: 6px;
+        }
+        QPushButton:hover {
+            background-color: #374151;
+        }
+    """)
+
+    return app
+	
+
+# network.py
+import websocket
+import threading
+import json
+from PySide6.QtCore import QObject, Signal
+
+class NetworkSignals(QObject):
+    message_received = Signal(dict)
+    connected = Signal()
+
+class NetworkClient:
+    def __init__(self):
+        self.signals = NetworkSignals()
+
+        self.ws = websocket.WebSocketApp(
+            "ws://127.0.0.1:8000/ws",
+            on_open=self._on_open,
+            on_message=self._on_message,
+        )
+
+    def _on_open(self, ws):
+        self.signals.connected.emit()
+
+    def _on_message(self, ws, msg):
+        self.signals.message_received.emit(json.loads(msg))
+
+    def start(self):
+        t = threading.Thread(target=self.ws.run_forever, daemon=True)
+        t.start()
+
+    def send(self, msg_type, payload=None):
+        self.ws.send(json.dumps({
+            "type": msg_type,
+            "payload": payload or {}
+        }))
+		
+		
+
+
+# state.py
+class ClientState:
+    def __init__(self):
+        self.client_id = None
+        self.role = None
+        self.phase = None
+        self.public_case = None
+        self.case_payload = None
+
+STATE = ClientState()
+
+
+client/ui:
+caste_dialog.py
+from PySide6.QtWidgets import QDialog, QVBoxLayout, QLabel, QTextEdit, QPushButton
+from PySide6.QtCore import Qt
+
+class CaseDialog(QDialog):
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("Case details")
+        self.resize(700, 500)
+
+        layout = QVBoxLayout(self)
+
+        self.title = QLabel("")
+        self.title.setStyleSheet("font-size: 18px; font-weight: bold;")
+        layout.addWidget(self.title)
+
+        self.text = QTextEdit()
+        self.text.setReadOnly(True)
+        self.text.setStyleSheet("font-family: Consolas; font-size: 12px;")
+        layout.addWidget(self.text)
+
+        close_btn = QPushButton("Close")
+        close_btn.clicked.connect(self.close)
+        layout.addWidget(close_btn, alignment=Qt.AlignRight)
+
+    def _fmt(self, obj, indent=0):
+        pad = "  " * indent
+        if isinstance(obj, dict):
+            lines = []
+            for k, v in obj.items():
+                if isinstance(v, (dict, list)):
+                    lines.append(f"{pad}- {k}:")
+                    lines.extend(self._fmt(v, indent + 1))
+                else:
+                    lines.append(f"{pad}- {k}: {v}")
+            return lines
+        if isinstance(obj, list):
+            lines = []
+            for item in obj:
+                if isinstance(item, (dict, list)):
+                    lines.append(f"{pad}-")
+                    lines.extend(self._fmt(item, indent + 1))
+                else:
+                    lines.append(f"{pad}- {item}")
+            return lines
+        return [f"{pad}{obj}"]
+
+    def set_case(self, payload: dict):
+        self.title.setText(payload.get("title", "Case"))
+
+        public = payload.get("public_summary", {})
+        private = payload.get("private")
+
+        lines = ["PUBLIC SUMMARY"]
+        lines.extend(self._fmt(public, 0))
+
+        if private:
+            lines += ["", "YOUR PRIVATE INFO"]
+            lines.extend(self._fmt(private, 0))
+
+        self.text.setPlainText("\n".join(lines))
+		
+		
+case_screen.py
+from PySide6.QtWidgets import QWidget, QVBoxLayout, QLabel, QTextEdit
+from PySide6.QtCore import Qt
+
+class CaseScreen(QWidget):
+    def __init__(self):
+        super().__init__()
+        layout = QVBoxLayout(self)
+        layout.setAlignment(Qt.AlignTop)
+
+        self.title = QLabel("")
+        self.title.setStyleSheet("font-size: 22px; font-weight: bold;")
+        layout.addWidget(self.title)
+
+        self.text = QTextEdit()
+        self.text.setReadOnly(True)
+        layout.addWidget(self.text)
+        self.text.setStyleSheet("font-family: Consolas; font-size: 12px;")
+
+    def _fmt(self, obj, indent=0):
+        pad = "  " * indent
+        if isinstance(obj, dict):
+            lines = []
+            for k, v in obj.items():
+                if isinstance(v, (dict, list)):
+                    lines.append(f"{pad}- {k}:")
+                    lines.extend(self._fmt(v, indent + 1))
+                else:
+                    lines.append(f"{pad}- {k}: {v}")
+            return lines
+
+        if isinstance(obj, list):
+            lines = []
+            for item in obj:
+                if isinstance(item, (dict, list)):
+                    lines.append(f"{pad}-")
+                    lines.extend(self._fmt(item, indent + 1))
+                else:
+                    lines.append(f"{pad}- {item}")
+            return lines
+
+        return [f"{pad}{obj}"]
+
+
+    def set_case(self, payload: dict):
+        self.title.setText(payload.get("title", "Case"))
+
+        public = payload.get("public_summary", {})
+        private = payload.get("private")
+
+        lines = []
+        lines.append("PUBLIC SUMMARY")
+        lines.extend(self._fmt(public, 0))
+
+        if private:
+            lines.append("")
+            lines.append("YOUR PRIVATE INFO")
+            lines.extend(self._fmt(private, 0))
+
+        self.text.setPlainText("\n".join(lines))
+		
+		
+
+lobby.py
+from PySide6.QtWidgets import (
+    QWidget, QVBoxLayout, QLabel, QLineEdit,
+    QPushButton, QListWidget, QCheckBox
+)
+from PySide6.QtCore import Qt
+
+class LobbyScreen(QWidget):
+    def __init__(self):
+        super().__init__()
+
+        layout = QVBoxLayout(self)
+        layout.setAlignment(Qt.AlignTop)
+
+        title = QLabel("Lobby")
+        title.setStyleSheet("font-size: 22px; font-weight: bold;")
+        layout.addWidget(title)
+
+        self.username_input = QLineEdit()
+        self.username_input.setPlaceholderText("Username")
+        layout.addWidget(self.username_input)
+
+        self.room_input = QLineEdit()
+        self.room_input.setPlaceholderText("Room code (e.g. TEST)")
+        layout.addWidget(self.room_input)
+
+        self.join_btn = QPushButton("Join Room")
+        layout.addWidget(self.join_btn)
+
+        self.status = QLabel("Not connected")
+        layout.addWidget(self.status)
+
+        self.voice_toggle = QCheckBox("Voice chat")
+        layout.addWidget(self.voice_toggle)
+
+        self.player_list = QListWidget()
+        layout.addWidget(self.player_list)
+
+        self.judge_btn = QPushButton("Judge")
+        self.plaintiff_btn = QPushButton("Plaintiff")
+        self.defendant_btn = QPushButton("Defendant")
+
+        layout.addWidget(self.judge_btn)
+        layout.addWidget(self.plaintiff_btn)
+        layout.addWidget(self.defendant_btn)
+
+        self.start_btn = QPushButton("Start Game")
+        self.start_btn.setEnabled(False)
+        layout.addWidget(self.start_btn)
+
+    def update_role_buttons(self, players, my_role=None):
+        taken = {p.get("role") for p in players if p.get("role")}
+        taken.discard(None)
+
+        def style(btn, role_name):
+            # locked, če je zasedena in ni moja
+            locked = role_name in taken and my_role != role_name
+            btn.setEnabled(not locked)
+
+            if my_role == role_name:
+                btn.setStyleSheet("font-weight: bold; border: 2px solid #e5e7eb;")
+            else:
+                btn.setStyleSheet("")
+
+        style(self.judge_btn, "JUDGE")
+        style(self.plaintiff_btn, "PLAINTIFF")
+        style(self.defendant_btn, "DEFENDANT")
+
+        # če si ti že izbral vlogo, jo označi (optional)
+        # (to rabi, da main.py poda še moj_role spodaj)
+		
+role_reveal.py
+from PySide6.QtWidgets import QWidget, QVBoxLayout, QLabel
+from PySide6.QtCore import Qt, QTimer
+
+class RoleRevealScreen(QWidget):
+    def __init__(self):
+        super().__init__()
+
+        layout = QVBoxLayout(self)
+        layout.setAlignment(Qt.AlignCenter)
+
+        self.label = QLabel("")
+        self.label.setStyleSheet("""
+            font-size: 36px;
+            font-weight: bold;
+        """)
+        layout.addWidget(self.label)
+        #QTimer.singleShot(3000, self.go_to_game)
+
+    def show_role(self, role):
+        if role == "JUDGE":
+            color = "#3b82f6"
+            text = "YOU ARE THE JUDGE"
+        elif role == "PLAINTIFF":
+            color = "#ef4444"
+            text = "YOU ARE THE PLAINTIFF"
+        else:
+            color = "#22c55e"
+            text = "YOU ARE THE DEFENDANT"
+
+        self.label.setText(text)
+        self.label.setStyleSheet(f"""
+            font-size: 36px;
+            font-weight: bold;
+            color: {color};
+        """)
+
+    def go_to_game(self):
+    # kasneje boš tukaj preklopil na GameScreen
+        print("Starting game phase...")
+		
+
+
+server:
+cases:# cases.py
+from __future__ import annotations
+from dataclasses import dataclass
+from typing import Dict, List, Literal, Optional
+import random
+
+Truth = Literal["GUILTY", "NOT_GUILTY"]
+RoleName = Literal["JUDGE", "PLAINTIFF", "DEFENDANT"]
+
+@dataclass(frozen=True)
+class CasePack:
+    case_id: str
+    title: str
+    truth: Truth                      # ostane samo na serverju
+    truth_explanation: str            # ostane samo na serverju
+
+    public_summary: Dict              # sodnik
+    plaintiff_private: Dict           # tožilec
+    defendant_private: Dict           # obtoženec
+
+    evidence_cards: List[Dict]        # za fazo EVIDENCE (razkrivaš po kosih)
+    questions_pool: List[str]         # za sodnikova vprašanja (MVP)
+
+
+CASES: List[CasePack] = [
+    CasePack(
+        case_id="MURDER_001_NORDSTEEL",
+        title="Umor na parkirišču NordSteel",
+        truth="GUILTY",
+        truth_explanation=(
+            "Po prepiru zaradi dolga je obtoženec žrtev napadel v bližini skladišča. "
+            "Nato je poskušal ustvariti šibek alibi z zgodbo o baru in preusmeriti sum na vodjo izmene."
+        ),
+
+        # -------------------------
+        # JUDGE VIEW (PUBLIC)
+        # -------------------------
+        public_summary={
+            "charge": "Umor po sporu glede denarja",
+            "location": "Parkirišče tovarne NordSteel, Maribor",
+            "time_window": "21:10-21:40",
+            "victim": {"name": "Marko K.", "age": 34, "job": "skladiščnik"},
+            "basic_facts": [
+                "Žrtev je bila najdena mrtva ob 21:47.",
+                "Orožje ni bilo najdeno.",
+                "Na kraju so sledi boja (odrgnine na asfaltu, razmetani predmeti).",
+                "V bližini je skladišče z oljem/rjo in industrijskim prahom."
+            ],
+        },
+
+        # -------------------------
+        # PLAINTIFF VIEW (PRIVATE)
+        # -------------------------
+        plaintiff_private={
+            "narrative": (
+                "Obtoženec je imel motiv (dolg) in močan konflikt z žrtvijo. "
+                "Časovnica in posredni dokazi ga postavljajo blizu kraja dogodka."
+            ),
+            "strategy_hints": [
+                "Pritisni na časovnico: kje je bil med 21:18 in 21:41?",
+                "Sprašuj o sporočilu 'Danes to rešiva' in naj pojasni kontekst.",
+                "Vleci linijo med sledmi na oblačilih in okoljem pri skladišču."
+            ],
+        },
+
+        # -------------------------
+        # DEFENDANT VIEW (PRIVATE)
+        # -------------------------
+        defendant_private={
+            "narrative": (
+                "Jaz nisem ubil nikogar. Bil sem v bližini, ker sem šel po pijačo in nato v bar. "
+                "Žrtev je imela konflikt še z vodjo izmene, ki ima razlog, da jo utiša."
+            ),
+            "alibi": {
+                "claim": "Bil sem v baru 'Kovač' med 21:20 in 21:35.",
+                "support": "Natakarica se približno spomni naročila okoli 21:28 (ni 100% prepričana).",
+                "risk": "Alibi ni popolnoma trden, ker ni računa ali kamer v baru."
+            },
+            "strategy_hints": [
+                "Vztrajaj: CCTV ima mrtvi kot, ne dokazuje direktno kraja umora.",
+                "Odpiraj alternativnega osumljenca (vodja izmene) z motivom.",
+                "Sporočilo razloži kot pogovor o dolgu, ne grožnjo."
+            ],
+        },
+
+        # -------------------------
+        # EVIDENCE CARDS (reveal one by one)
+        # -------------------------
+        evidence_cards=[
+            {
+                "id": "E1_CCTV_GATE",
+                "title": "CCTV pri rampi",
+                "public_text": "Kamera pokaže obtoženca pri rampi okoli 21:18 in ponovno šele okoli 21:41.",
+                "lean_plaintiff": True,
+                "notes": "Ne pokaže direktno umora, ampak močno pritisne na časovnico."
+            },
+            {
+                "id": "E2_TEXT_MESSAGE",
+                "title": "Sporočilo žrtvi",
+                "public_text": "Obtoženec je ob 20:55 žrtvi poslal: 'Danes to rešiva.'",
+                "lean_plaintiff": True,
+                "notes": "Lahko je grožnja ali pa dogovor o dolgu."
+            },
+            {
+                "id": "E3_SECURITY_WITNESS",
+                "title": "Izjava varnostnika",
+                "public_text": "Varnostnik pravi, da je okoli 21:25 slišal prepir in glas, podoben obtoženčevemu.",
+                "lean_plaintiff": True,
+                "notes": "Priča je nezanesljiva: tema, razdalja, 'podoben glas' ni dokaz."
+            },
+            {
+                "id": "E4_JACKET_TRACES",
+                "title": "Sledi na jakni",
+                "public_text": "Na jakni obtoženca so mikrosledi rje/olja, podobni okolju pri skladišču.",
+                "lean_plaintiff": True,
+                "notes": "Obtoženec lahko reče, da tam dela ali je šel mimo."
+            },
+            {
+                "id": "E5_ALT_SUSPECT",
+                "title": "Alternativni konflikt",
+                "public_text": "Priča iz izmene trdi, da se je žrtev isti dan sprla tudi z vodjo izmene zaradi odpovedi.",
+                "lean_plaintiff": False,
+                "notes": "Daje obtožencu smer za preusmerjanje suma."
+            },
+            {
+                "id": "E6_BAR_ALIBI",
+                "title": "Alibi iz bara",
+                "public_text": "Natakarica v baru 'Kovač' približno potrdi, da je nekdo naročil pivo okoli 21:28.",
+                "lean_plaintiff": False,
+                "notes": "Ni trdne potrditve (brez računa/kamere), a pomaga obrambi."
+            }
+        ],
+
+        # -------------------------
+        # Questions pool for JUDGE (MVP)
+        # -------------------------
+        questions_pool=[
+            "Kje si bil točno med 21:15 in 21:45? Povej po minutah.",
+            "Kaj si mislil s sporočilom 'Danes to rešiva'?",
+            "Zakaj so na tvoji jakni sledi olja in rje?",
+            "Koga še lahko povežemo s konfliktom z žrtvijo ta dan?",
+            "Zakaj je tvoj alibi tako nejasen? Imaš karkoli konkretnega (račun, pričo)?"
+        ]
+    )
+]
+
+
+def get_case(case_id: str) -> CasePack:
+    for c in CASES:
+        if c.case_id == case_id:
+            return c
+    raise KeyError(f"Unknown case_id: {case_id}")
+
+
+def get_random_case() -> CasePack:
+    return random.choice(CASES)
+
+
+def case_view_for_role(case_pack: CasePack, role: RoleName) -> Dict:
+    """
+    Vrne 'view' za določen role. Truth ostane skrit.
+    """
+    if role == "JUDGE":
+        return {
+            "case_id": case_pack.case_id,
+            "title": case_pack.title,
+            "public_summary": case_pack.public_summary,
+        }
+    if role == "PLAINTIFF":
+        return {
+            "case_id": case_pack.case_id,
+            "title": case_pack.title,
+            "public_summary": case_pack.public_summary,
+            "private": case_pack.plaintiff_private,
+        }
+    if role == "DEFENDANT":
+        return {
+            "case_id": case_pack.case_id,
+            "title": case_pack.title,
+            "public_summary": case_pack.public_summary,
+            "private": case_pack.defendant_private,
+        }
+    raise ValueError("Invalid role")
+	
+
+main.py
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+import uuid
+
+from rooms import get_or_create_room
+from models import Player
+from cases import get_random_case, case_view_for_role
+
+
+app = FastAPI()
+
+CLIENT_ROOMS: dict[str, str] = {}
+
+
+# --------------------------------------------------
+# HELPERS
+# --------------------------------------------------
+
+async def broadcast_player_list(room):
+    players = [
+        {
+            "id": p.id,
+            "username": p.username,
+            "role": p.role
+        }
+        for p in room.players.values()
+    ]
+
+    for p in room.players.values():
+        await p.ws.send_json({
+            "type": "PLAYER_LIST_UPDATE",
+            "payload": {
+                "players": players,
+                "host_id": room.host_id,
+                "settings": {
+                    "voice_chat_enabled": room.voice_chat_enabled
+                }
+            }
+        })
+
+
+async def remove_player_from_room(client_id: str):
+    """
+    Odstrani igralca iz sobe in broadcasta update.
+    """
+    if client_id not in CLIENT_ROOMS:
+        return
+
+    room_code = CLIENT_ROOMS[client_id]
+    room = get_or_create_room(room_code)
+
+    if client_id in room.players:
+        username = room.players[client_id].username
+        del room.players[client_id]
+        print(f"[REMOVE] {username} removed from room {room_code}")
+        await broadcast_player_list(room)
+    # če je host odšel, izberi novega
+    if room.host_id == client_id:
+        room.host_id = next(iter(room.players.keys()), None)
+    del CLIENT_ROOMS[client_id]
+
+
+def username_exists(room, username: str) -> bool:
+    for p in room.players.values():
+        if p.username.lower() == username.lower():
+            return True
+    return False
+
+ 
+# --------------------------------------------------
+# WEBSOCKET
+# --------------------------------------------------
+
+@app.websocket("/ws")
+async def ws_endpoint(ws: WebSocket):
+    await ws.accept()
+
+    client_id = str(uuid.uuid4())
+
+    # CONNECT_OK
+    await ws.send_json({
+        "type": "CONNECT_OK",
+        "payload": {
+            "client_id": client_id
+        }
+    })
+
+    try:
+        while True:
+            msg = await ws.receive_json()
+            mtype = msg.get("type")
+            payload = msg.get("payload", {})
+
+            # -----------------------------
+            # JOIN ROOM
+            # -----------------------------
+            if mtype == "JOIN_ROOM":
+
+                room_code = payload.get("room_code")
+                username = payload.get("username")
+
+                if not room_code or not username:
+                    await ws.send_json({
+                        "type": "ERROR",
+                        "payload": {
+                            "reason": "MISSING_ROOM_OR_USERNAME"
+                        }
+                    })
+                    continue
+
+                # Če je že v sobi → odstrani
+                if client_id in CLIENT_ROOMS:
+                    old_room = CLIENT_ROOMS[client_id]
+                    if old_room != room_code:
+                        await remove_player_from_room(client_id)
+
+                room = get_or_create_room(room_code)
+
+                # Preveri duplicate username
+                if username_exists(room, username):
+                    await ws.send_json({
+                        "type": "ERROR",
+                        "payload": {
+                            "reason": "USERNAME_ALREADY_EXISTS"
+                        }
+                    })
+                    continue
+
+                #Dodaj igralca
+                room.players[client_id] = Player(
+                    id=client_id,
+                    username=username,
+                    ws=ws
+                )
+
+                CLIENT_ROOMS[client_id] = room_code
+
+                print(f"[JOIN] {username} joined room {room_code}")
+                if room.host_id is None:
+                    room.host_id = client_id
+
+                await ws.send_json({
+                    "type": "ROOM_JOINED",
+                    "payload": {
+                        "room_id": room_code,
+                        "client_id": client_id
+                    }
+                })
+
+                await broadcast_player_list(room)
+
+
+            #-----------------------------
+            # SELECT ROLE
+            #-----------------------------
+            if mtype == "SELECT_ROLE":
+
+                if client_id not in CLIENT_ROOMS:
+                    continue
+
+                room_code = CLIENT_ROOMS[client_id]
+                room = get_or_create_room(room_code)
+
+                selected_role = payload.get("role")
+                print(f"{room.players[client_id].username} selected {selected_role}")
+
+                # preveri ali je role že zasedena
+                for p in room.players.values():
+                    if p.role == selected_role:
+                        await ws.send_json({
+                            "type": "ERROR",
+                            "payload": {"reason": "ROLE_TAKEN"}
+                        })
+                        break
+                else:
+                    # dodeli role
+                    room.players[client_id].role = selected_role
+
+                    await broadcast_player_list(room)
+
+            #-----------------------------
+            # SET VOICE CHAT    
+            #-----------------------------
+            if mtype == "SET_VOICE_CHAT":
+                if client_id not in CLIENT_ROOMS:
+                    continue
+
+                room_code = CLIENT_ROOMS[client_id]
+                room = get_or_create_room(room_code)
+
+                if room.host_id != client_id:
+                    await ws.send_json({"type": "ERROR", "payload": {"reason": "NOT_HOST"}})
+                    continue
+
+                enabled = bool(payload.get("enabled", False))
+                room.voice_chat_enabled = enabled
+
+                await broadcast_player_list(room)
+
+            #-----------------------------
+            # START GAME
+            #-----------------------------
+            if mtype == "START_GAME":
+                if client_id not in CLIENT_ROOMS:
+                    continue
+                
+                room_code = CLIENT_ROOMS[client_id]
+                room = get_or_create_room(room_code)
+
+                case = get_random_case()
+                room.case_id = case.case_id
+
+                # samo host lahko starta
+                if room.host_id != client_id:
+                    await ws.send_json({
+                        "type": "ERROR",
+                        "payload": {"reason": "NOT_HOST"}
+                    })
+                    continue
+
+                # preveri role ready
+                roles = {p.role for p in room.players.values() if p.role}
+                if roles != {"JUDGE", "PLAINTIFF", "DEFENDANT"}:
+                    await ws.send_json({
+                        "type": "ERROR",
+                        "payload": {"reason": "ROLES_NOT_READY"}
+                    })
+                    continue
+
+                # pošlji vsakemu njegovo ROLE_ASSIGN (to sproži role reveal)
+                for p in room.players.values():
+                    await p.ws.send_json({
+                        "type": "ROLE_ASSIGN",
+                        "payload": {"role": p.role}
+                    })
+
+                for p in room.players.values():
+                    await p.ws.send_json({
+                        "type": "CASE_ASSIGNED",
+                        "payload": case_view_for_role(case, p.role)
+                    })
+
+                    
+    # -----------------------------
+    # DISCONNECT
+    # -----------------------------
+    except WebSocketDisconnect:
+        print(f"[DISCONNECT] client {client_id}")
+        await remove_player_from_room(client_id)
+
+    except Exception as e:
+        print(f"[ERROR] {e}")
+        await remove_player_from_room(client_id)
+		
+		
+
+models.py
+
+from dataclasses import dataclass, field
+from typing import Dict, List, Optional
+from enum import Enum
+import uuid
+
+class Role(str, Enum):
+    JUDGE = "JUDGE"
+    PLAINTIFF = "PLAINTIFF"
+    DEFENDANT = "DEFENDANT"
+
+class Phase(str, Enum):
+    INIT = "INIT"
+    OPENING = "OPENING"
+    EVIDENCE = "EVIDENCE"
+    DEBATE = "DEBATE"
+    JUDGE_QUESTIONS = "JUDGE_QUESTIONS"
+    FINAL = "FINAL"
+    VERDICT = "VERDICT"
+
+@dataclass
+class Player:
+    id: str
+    username: str
+    role: Optional[Role] = None
+    ws: any = None
+
+@dataclass
+class GameRoom:
+    room_id: str = field(default_factory=lambda: str(uuid.uuid4()))
+    phase: Phase = Phase.INIT
+    players: Dict[str, Player] = field(default_factory=dict)
+    truth: Optional[str] = None
+    host_id: str | None = None
+    case_id: str | None = None
+    voice_chat_enabled: bool = False
+	
+	
+protocol.py:
+
+from enum import Enum
+
+class MsgType(str, Enum):
+    CONNECT = "CONNECT"
+    CONNECT_OK = "CONNECT_OK"
+    JOIN_ROOM = "JOIN_ROOM"
+    ROOM_JOINED = "ROOM_JOINED"
+    PLAYER_LIST_UPDATE = "PLAYER_LIST_UPDATE"
+    
+    SET_VOICE_CHAT = "SET_VOICE_CHAT"
+    
+    ROLE_ASSIGN = "ROLE_ASSIGN"
+    PHASE_CHANGE = "PHASE_CHANGE"
+
+    SUBMIT_OPENING = "SUBMIT_OPENING"
+    OPENING_POSTED = "OPENING_POSTED"
+
+    SUBMIT_EVIDENCE = "SUBMIT_EVIDENCE"
+    EVIDENCE_REVEALED = "EVIDENCE_REVEALED"
+
+    POST_CHAT = "POST_CHAT"
+    CHAT_EVENT = "CHAT_EVENT"
+
+    JUDGE_ASK = "JUDGE_ASK"
+    JUDGE_QUESTION = "JUDGE_QUESTION"
+
+    SUBMIT_FINAL = "SUBMIT_FINAL"
+    FINAL_POSTED = "FINAL_POSTED"
+
+    SUBMIT_VERDICT = "SUBMIT_VERDICT"
+
+    GAME_RESULT = "GAME_RESULT"
+    GAME_OVER = "GAME_OVER"
+
+    ERROR = "ERROR"
+	
+rooms.py
+
+from models import GameRoom
+
+ROOMS: dict[str, GameRoom] = {}
+
+def get_or_create_room(code: str) -> GameRoom:
+    if code not in ROOMS:
+        ROOMS[code] = GameRoom(room_id=code)
+    return ROOMS[code]
+	
+	

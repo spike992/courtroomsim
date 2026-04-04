@@ -7,6 +7,9 @@ from state import STATE
 from PySide6.QtWidgets import QStackedWidget
 from ui.role_reveal import RoleRevealScreen
 from ui.case_screen import CaseScreen
+from PySide6.QtGui import QAction
+from ui.case_dialog import CaseDialog
+from PySide6.QtCore import QTimer
 
 class MainWindow(QMainWindow):
     def __init__(self):
@@ -24,6 +27,14 @@ class MainWindow(QMainWindow):
         self.stack.addWidget(self.role_reveal)
         self.stack.setCurrentWidget(self.lobby)
         self.setCentralWidget(self.stack)
+
+        self.case_dialog = CaseDialog(self)
+
+        tb = self.addToolBar("Game")
+        self.case_action = QAction("Case", self)
+        self.case_action.setEnabled(False)
+        self.case_action.triggered.connect(self.show_case_details)
+        tb.addAction(self.case_action)
 
         self.net = NetworkClient()
         self._connect_signals()
@@ -63,6 +74,12 @@ class MainWindow(QMainWindow):
         STATE.role = role  # MVP (kasneje raje potrdi iz serverja)
         self.net.send("SELECT_ROLE", {"role": role})
 
+    def show_case_details(self):
+        if not STATE.case_payload:
+            return
+        self.case_dialog.set_case(STATE.case_payload)
+        self.case_dialog.exec()
+
     def join_room(self):
         username = self.lobby.username_input.text().strip()
         room = self.lobby.room_input.text().strip()
@@ -77,7 +94,12 @@ class MainWindow(QMainWindow):
             "room_code": room,
             "username": username
         })
+    
+    def start_opening_phase(self):
+        print("START OPENING PHASE")
 
+        # začasno samo test
+        self.case_screen.text.append("\n--- OPENING PHASE STARTED ---")
 
     def on_message(self, msg):
         print("SERVER:", msg)
@@ -126,8 +148,12 @@ class MainWindow(QMainWindow):
 
 
         if msg["type"] == "CASE_ASSIGNED":
+            STATE.case_payload = msg["payload"]
+            self.case_action.setEnabled(True)
             self.case_screen.set_case(msg["payload"])
-            self.stack.setCurrentWidget(self.case_screen)            
+            self.stack.setCurrentWidget(self.case_screen)
+            QTimer.singleShot(3000, self.start_opening_phase)  # test 3s
+
 
 
 if __name__ == "__main__":
