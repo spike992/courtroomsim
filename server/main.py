@@ -226,6 +226,9 @@ async def ws_endpoint(ws: WebSocket):
                     })
                     continue
 
+                room.phase = "OPENING"
+                room.openings = {}
+
                 # pošlji vsakemu njegovo ROLE_ASSIGN (to sproži role reveal)
                 for p in room.players.values():
                     await p.ws.send_json({
@@ -239,7 +242,159 @@ async def ws_endpoint(ws: WebSocket):
                         "payload": case_view_for_role(case, p.role)
                     })
 
-                    
+                # server kontrolira fazo, ne client timer
+                for p in room.players.values():
+                    await p.ws.send_json({
+                        "type": "PHASE_CHANGE",
+                        "payload": {"phase": "OPENING"}
+                    })
+
+            #-----------------------------
+            # SUBMIT OPENING
+            #-----------------------------
+            if mtype == "SUBMIT_OPENING":
+                if client_id not in CLIENT_ROOMS:
+                    continue
+
+                room_code = CLIENT_ROOMS[client_id]
+                room = get_or_create_room(room_code)
+
+                if room.phase != "OPENING":
+                    await ws.send_json({
+                        "type": "ERROR",
+                        "payload": {"reason": "WRONG_PHASE"}
+                    })
+                    continue
+
+                player = room.players[client_id]
+                role = player.role
+                text = payload.get("text", "").strip()
+
+                if not text:
+                    await ws.send_json({
+                        "type": "ERROR",
+                        "payload": {"reason": "EMPTY_OPENING"}
+                    })
+                    continue
+
+                if role in room.openings:
+                    await ws.send_json({
+                        "type": "ERROR",
+                        "payload": {"reason": "ALREADY_SUBMITTED"}
+                    })
+                    continue
+
+                room.openings[role] = text
+                print(f"[OPENING] {player.username} ({role}) submitted opening")
+
+                for p in room.players.values():
+                    await p.ws.send_json({
+                        "type": "OPENING_POSTED",
+                        "payload": {
+                            "role": role,
+                            "username": player.username,
+                            "text": text
+                        }
+                    })
+
+                # auto-advance when all 3 roles have submitted
+                all_roles = {"JUDGE", "PLAINTIFF", "DEFENDANT"}
+                if all_roles.issubset(room.openings.keys()):
+                    room.phase = "EVIDENCE"
+                    room.evidence = []
+                    print(f"[PHASE] Room {room.room_id} -> EVIDENCE")
+                    for p in room.players.values():
+                        await p.ws.send_json({
+                            "type": "PHASE_CHANGE",
+                            "payload": {"phase": "EVIDENCE"}
+                        })
+
+            #-----------------------------
+            # SUBMIT EVIDENCE
+            #-----------------------------
+            if mtype == "SUBMIT_EVIDENCE":
+                if client_id not in CLIENT_ROOMS:
+                    continue
+
+                room_code = CLIENT_ROOMS[client_id]
+                room = get_or_create_room(room_code)
+
+                if room.phase != "EVIDENCE":
+                    await ws.send_json({
+                        "type": "ERROR",
+                        "payload": {"reason": "WRONG_PHASE"}
+                    })
+                    continue
+
+                player = room.players[client_id]
+                role = player.role
+
+                if role == "JUDGE":
+                    await ws.send_json({
+                        "type": "ERROR",
+                        "payload": {"reason": "JUDGE_CANNOT_SUBMIT_EVIDENCE"}
+                    })
+                    continue
+
+                text = payload.get("text", "").strip()
+                if not text:
+                    await ws.send_json({
+                        "type": "ERROR",
+                        "payload": {"reason": "EMPTY_EVIDENCE"}
+                    })
+                    continue
+
+                entry = {
+                    "role": role,
+                    "username": player.username,
+                    "text": text
+                }
+                room.evidence.append(entry)
+                print(f"[EVIDENCE] {player.username} ({role}) submitted evidence")
+
+                for p in room.players.values():
+                    await p.ws.send_json({
+                        "type": "EVIDENCE_REVEALED",
+                        "payload": entry
+                    })
+
+            #-----------------------------
+            # ADVANCE PHASE (host only)
+            #-----------------------------
+            if mtype == "ADVANCE_PHASE":
+                if client_id not in CLIENT_ROOMS:
+                    continue
+
+                room_code = CLIENT_ROOMS[client_id]
+                room = get_or_create_room(room_code)
+
+                if room.host_id != client_id:
+                    await ws.send_json({
+                        "type": "ERROR",
+                        "payload": {"reason": "NOT_HOST"}
+                    })
+                    continue
+
+                next_phase = {
+                    "EVIDENCE": "DEBATE",
+                    "DEBATE": "JUDGE_QUESTIONS",
+                    "JUDGE_QUESTIONS": "FINAL",
+                    "FINAL": "VERDICT",
+                }.get(room.phase)
+
+                if not next_phase:
+                    continue
+
+                room.phase = next_phase
+                print(f"[PHASE] Room {room.room_id} -> {next_phase}")
+
+                for p in room.players.values():
+                    await p.ws.send_json({
+                        "type": "PHASE_CHANGE",
+                        "payload": {"phase": next_phase}
+                    })
+
+
     # -----------------------------
     # DISCONNECT
     # -----------------------------

@@ -1,6 +1,8 @@
 import sys
 from PySide6.QtWidgets import QMainWindow
 from app import create_app
+from ui.opening_screen import OpeningScreen
+from ui.evidence_screen import EvidenceScreen
 from network import NetworkClient
 from ui.lobby import LobbyScreen
 from state import STATE
@@ -9,7 +11,7 @@ from ui.role_reveal import RoleRevealScreen
 from ui.case_screen import CaseScreen
 from PySide6.QtGui import QAction
 from ui.case_dialog import CaseDialog
-from PySide6.QtCore import QTimer
+
 
 class MainWindow(QMainWindow):
     def __init__(self):
@@ -28,6 +30,12 @@ class MainWindow(QMainWindow):
         self.stack.setCurrentWidget(self.lobby)
         self.setCentralWidget(self.stack)
 
+        self.opening_screen = OpeningScreen()
+        self.stack.addWidget(self.opening_screen)
+
+        self.evidence_screen = EvidenceScreen()
+        self.stack.addWidget(self.evidence_screen)
+
         self.case_dialog = CaseDialog(self)
 
         tb = self.addToolBar("Game")
@@ -35,6 +43,11 @@ class MainWindow(QMainWindow):
         self.case_action.setEnabled(False)
         self.case_action.triggered.connect(self.show_case_details)
         tb.addAction(self.case_action)
+
+        self.next_phase_action = QAction("Next Phase", self)
+        self.next_phase_action.setEnabled(False)
+        self.next_phase_action.triggered.connect(self.advance_phase)
+        tb.addAction(self.next_phase_action)
 
         self.net = NetworkClient()
         self._connect_signals()
@@ -59,6 +72,8 @@ class MainWindow(QMainWindow):
         )
         self.lobby.voice_toggle.toggled.connect(self.set_voice_chat)
         self.lobby.start_btn.clicked.connect(self.start_game)
+        self.opening_screen.submit.clicked.connect(self.submit_opening)
+        self.evidence_screen.submit.clicked.connect(self.submit_evidence)
 
     def on_connected(self):
         self.lobby.status.setText("Connected to server")
@@ -95,11 +110,22 @@ class MainWindow(QMainWindow):
             "username": username
         })
     
-    def start_opening_phase(self):
-        print("START OPENING PHASE")
+    def advance_phase(self):
+        self.net.send("ADVANCE_PHASE", {})
 
-        # začasno samo test
-        self.case_screen.text.append("\n--- OPENING PHASE STARTED ---")
+    def submit_opening(self):
+        text = self.opening_screen.input.toPlainText().strip()
+        if not text:
+            return
+        self.net.send("SUBMIT_OPENING", {"text": text})
+        self.opening_screen.mark_submitted()
+
+    def submit_evidence(self):
+        text = self.evidence_screen.input.toPlainText().strip()
+        if not text:
+            return
+        self.net.send("SUBMIT_EVIDENCE", {"text": text})
+        self.evidence_screen.clear_input()
 
     def on_message(self, msg):
         print("SERVER:", msg)
@@ -126,6 +152,7 @@ class MainWindow(QMainWindow):
             self.lobby.update_role_buttons(players, my_role=STATE.role)
 
             i_am_host = (STATE.client_id == host_id)
+            STATE.is_host = i_am_host
 
             self.lobby.start_btn.setVisible(i_am_host)
             # pokaži stanje vsem, spreminja lahko samo host
@@ -152,7 +179,29 @@ class MainWindow(QMainWindow):
             self.case_action.setEnabled(True)
             self.case_screen.set_case(msg["payload"])
             self.stack.setCurrentWidget(self.case_screen)
-            QTimer.singleShot(3000, self.start_opening_phase)  # test 3s
+
+        if msg["type"] == "PHASE_CHANGE":
+            phase = msg["payload"]["phase"]
+            if phase == "OPENING":
+                self.opening_screen.set_role(STATE.role)
+                self.stack.setCurrentWidget(self.opening_screen)
+            elif phase == "EVIDENCE":
+                self.evidence_screen.set_role(STATE.role)
+                self.stack.setCurrentWidget(self.evidence_screen)
+                # only host can advance from evidence onward
+                self.next_phase_action.setEnabled(STATE.is_host)
+
+        if msg["type"] == "OPENING_POSTED":
+            role = msg["payload"]["role"]
+            username = msg["payload"]["username"]
+            text = msg["payload"]["text"]
+            self.opening_screen.add_opening(role, username, text)
+
+        if msg["type"] == "EVIDENCE_REVEALED":
+            role = msg["payload"]["role"]
+            username = msg["payload"]["username"]
+            text = msg["payload"]["text"]
+            self.evidence_screen.add_evidence(role, username, text)
 
 
 

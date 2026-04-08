@@ -6,5 +6,6 @@ class ClientState:
         self.phase = None
         self.public_case = None
         self.case_payload = None
+        self.is_host = False
 
 STATE = ClientState()

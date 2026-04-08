@@ -33,3 +33,5 @@ class GameRoom:
     host_id: str | None = None
     case_id: str | None = None
     voice_chat_enabled: bool = False
+    openings: Dict[str, str] = field(default_factory=dict)   # role -> text
+    evidence: List[Dict] = field(default_factory=list)        # submitted evidence cards
