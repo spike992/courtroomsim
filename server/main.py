@@ -359,6 +359,99 @@ async def ws_endpoint(ws: WebSocket):
                     })
 
             #-----------------------------
+            # SUBMIT_DEBATE
+            #-----------------------------
+            if mtype == "SUBMIT_DEBATE":
+                if client_id not in CLIENT_ROOMS:
+                    continue
+
+                room_code = CLIENT_ROOMS[client_id]
+                room = get_or_create_room(room_code)
+
+                if room.phase != "DEBATE":
+                    await ws.send_json({"type": "ERROR", "payload": {"reason": "WRONG_PHASE"}})
+                    continue
+
+                player = room.players[client_id]
+                role = player.role
+
+                if role == "JUDGE":
+                    await ws.send_json({"type": "ERROR", "payload": {"reason": "JUDGE_CANNOT_POST_DEBATE"}})
+                    continue
+
+                text = payload.get("text", "").strip()
+                if not text:
+                    await ws.send_json({"type": "ERROR", "payload": {"reason": "EMPTY_DEBATE"}})
+                    continue
+
+                entry = {"role": role, "username": player.username, "text": text}
+                room.debate = getattr(room, "debate", [])
+                room.debate.append(entry)
+                print(f"[DEBATE] {player.username} ({role}) posted debate message")
+
+                for p in room.players.values():
+                    await p.ws.send_json({"type": "DEBATE_POSTED", "payload": entry})
+
+            #-----------------------------
+            # POST_CHAT (generic chat)
+            #-----------------------------
+            if mtype == "POST_CHAT":
+                if client_id not in CLIENT_ROOMS:
+                    continue
+
+                room_code = CLIENT_ROOMS[client_id]
+                room = get_or_create_room(room_code)
+
+                player = room.players[client_id]
+                text = payload.get("text", "").strip()
+                if not text:
+                    continue
+
+                entry = {"role": player.role, "username": player.username, "text": text}
+                room.chat = getattr(room, "chat", [])
+                room.chat.append(entry)
+
+                for p in room.players.values():
+                    await p.ws.send_json({"type": "CHAT_EVENT", "payload": entry})
+
+            #-----------------------------
+            # SUBMIT_VERDICT
+            #-----------------------------
+            if mtype == "SUBMIT_VERDICT":
+                if client_id not in CLIENT_ROOMS:
+                    continue
+
+                room_code = CLIENT_ROOMS[client_id]
+                room = get_or_create_room(room_code)
+
+                if room.phase != "VERDICT":
+                    await ws.send_json({"type": "ERROR", "payload": {"reason": "WRONG_PHASE"}})
+                    continue
+
+                player = room.players[client_id]
+                if player.role != "JUDGE":
+                    await ws.send_json({"type": "ERROR", "payload": {"reason": "ONLY_JUDGE_CAN_VERDICT"}})
+                    continue
+
+                verdict = payload.get("verdict")
+                explanation = payload.get("explanation", "").strip()
+                if verdict not in {"GUILTY", "NOT_GUILTY"}:
+                    await ws.send_json({"type": "ERROR", "payload": {"reason": "INVALID_VERDICT"}})
+                    continue
+
+                room.result = {"verdict": verdict, "explanation": explanation}
+                print(f"[VERDICT] Room {room.room_id} -> {verdict}")
+
+                # include openings and evidence for a richer result payload
+                payload = room.result.copy()
+                payload["openings"] = getattr(room, "openings", {})
+                payload["evidence"] = getattr(room, "evidence", [])
+
+                for p in room.players.values():
+                    await p.ws.send_json({"type": "GAME_RESULT", "payload": payload})
+
+
+            #-----------------------------
             # ADVANCE PHASE (host only)
             #-----------------------------
             if mtype == "ADVANCE_PHASE":

@@ -3,6 +3,8 @@ from PySide6.QtWidgets import QMainWindow
 from app import create_app
 from ui.opening_screen import OpeningScreen
 from ui.evidence_screen import EvidenceScreen
+from ui.debate_screen import DebateScreen
+from ui.verdict_screen import VerdictScreen
 from network import NetworkClient
 from ui.lobby import LobbyScreen
 from state import STATE
@@ -11,6 +13,7 @@ from ui.role_reveal import RoleRevealScreen
 from ui.case_screen import CaseScreen
 from PySide6.QtGui import QAction
 from ui.case_dialog import CaseDialog
+from ui.game_result import GameResultScreen
 
 
 class MainWindow(QMainWindow):
@@ -35,6 +38,15 @@ class MainWindow(QMainWindow):
 
         self.evidence_screen = EvidenceScreen()
         self.stack.addWidget(self.evidence_screen)
+
+        self.debate_screen = DebateScreen()
+        self.stack.addWidget(self.debate_screen)
+
+        self.verdict_screen = VerdictScreen()
+        self.stack.addWidget(self.verdict_screen)
+
+        self.game_result = GameResultScreen()
+        self.stack.addWidget(self.game_result)
 
         self.case_dialog = CaseDialog(self)
 
@@ -74,6 +86,11 @@ class MainWindow(QMainWindow):
         self.lobby.start_btn.clicked.connect(self.start_game)
         self.opening_screen.submit.clicked.connect(self.submit_opening)
         self.evidence_screen.submit.clicked.connect(self.submit_evidence)
+        self.debate_screen.submit.clicked.connect(self.submit_debate)
+        self.verdict_screen.guilty_btn.clicked.connect(lambda: self.submit_verdict("GUILTY"))
+        self.verdict_screen.not_guilty_btn.clicked.connect(lambda: self.submit_verdict("NOT_GUILTY"))
+
+        self.game_result.back_btn.clicked.connect(self.return_to_lobby)
 
     def on_connected(self):
         self.lobby.status.setText("Connected to server")
@@ -119,6 +136,22 @@ class MainWindow(QMainWindow):
             return
         self.net.send("SUBMIT_OPENING", {"text": text})
         self.opening_screen.mark_submitted()
+
+    def submit_debate(self):
+        text = self.debate_screen.input.toPlainText().strip()
+        if not text:
+            return
+        self.net.send("SUBMIT_DEBATE", {"text": text})
+        self.debate_screen.clear_input()
+
+    def submit_verdict(self, verdict: str):
+        explanation = self.verdict_screen.input.toPlainText().strip()
+        self.net.send("SUBMIT_VERDICT", {"verdict": verdict, "explanation": explanation})
+        self.verdict_screen.mark_submitted(verdict)
+
+    def return_to_lobby(self):
+        # simple behavior: go to lobby view
+        self.stack.setCurrentWidget(self.lobby)
 
     def submit_evidence(self):
         text = self.evidence_screen.input.toPlainText().strip()
@@ -190,18 +223,55 @@ class MainWindow(QMainWindow):
                 self.stack.setCurrentWidget(self.evidence_screen)
                 # only host can advance from evidence onward
                 self.next_phase_action.setEnabled(STATE.is_host)
+            elif phase == "DEBATE":
+                self.debate_screen.set_role(STATE.role)
+                self.stack.setCurrentWidget(self.debate_screen)
+                self.next_phase_action.setEnabled(STATE.is_host)
+            elif phase == "VERDICT":
+                self.verdict_screen.set_role(STATE.role)
+                self.stack.setCurrentWidget(self.verdict_screen)
 
         if msg["type"] == "OPENING_POSTED":
             role = msg["payload"]["role"]
             username = msg["payload"]["username"]
             text = msg["payload"]["text"]
             self.opening_screen.add_opening(role, username, text)
+            # keep local copy for result summary
+            STATE.openings[role] = text
 
         if msg["type"] == "EVIDENCE_REVEALED":
             role = msg["payload"]["role"]
             username = msg["payload"]["username"]
             text = msg["payload"]["text"]
             self.evidence_screen.add_evidence(role, username, text)
+            # keep local copy for result summary
+            STATE.evidence.append({"role": role, "username": username, "text": text})
+
+        if msg["type"] == "DEBATE_POSTED":
+            role = msg["payload"]["role"]
+            username = msg["payload"]["username"]
+            text = msg["payload"]["text"]
+            self.debate_screen.add_post(role, username, text)
+
+        if msg["type"] == "CHAT_EVENT":
+            # generic chat messages — append to debate log for now
+            role = msg["payload"].get("role")
+            username = msg["payload"].get("username")
+            text = msg["payload"].get("text")
+            self.debate_screen.add_post(role or "", username or "", text or "")
+
+        if msg["type"] == "GAME_RESULT":
+            verdict = msg["payload"].get("verdict")
+            explanation = msg["payload"].get("explanation", "")
+            self.case_action.setEnabled(False)
+            self.next_phase_action.setEnabled(False)
+            # populate result screen with extra data when available
+            payload = msg["payload"].copy()
+            # include openings/evidence if server kept them
+            payload.setdefault("openings", getattr(STATE, "openings", {}))
+            payload.setdefault("evidence", getattr(STATE, "evidence", []))
+            self.game_result.set_result(payload)
+            self.stack.setCurrentWidget(self.game_result)
 
 
 

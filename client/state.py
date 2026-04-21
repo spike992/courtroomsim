@@ -7,5 +7,7 @@ class ClientState:
         self.public_case = None
         self.case_payload = None
         self.is_host = False
+        self.openings = {}
+        self.evidence = []
 
 STATE = ClientState()
