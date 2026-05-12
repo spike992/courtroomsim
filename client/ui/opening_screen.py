@@ -75,3 +75,7 @@ class OpeningScreen(QWidget):
         self.submit.setText("Submitted")
         self.input.setReadOnly(True)
         self.status_label.setText("Your opening has been submitted. Waiting for others...")
+
+    def mark_all_submitted(self):
+        self.status_label.setText("All openings received. Read them above — host can now advance the phase.")
+        self.status_label.setStyleSheet("font-size: 12px; color: #22c55e;")

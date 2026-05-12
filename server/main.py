@@ -3,7 +3,7 @@ import uuid
 
 from rooms import get_or_create_room
 from models import Player
-from cases import get_random_case, case_view_for_role
+from cases import get_random_case, get_case, case_view_for_role
 
 
 app = FastAPI()
@@ -297,16 +297,14 @@ async def ws_endpoint(ws: WebSocket):
                         }
                     })
 
-                # auto-advance when all 3 roles have submitted
+                # notify when all 3 roles have submitted — host advances manually
                 all_roles = {"JUDGE", "PLAINTIFF", "DEFENDANT"}
                 if all_roles.issubset(room.openings.keys()):
-                    room.phase = "EVIDENCE"
-                    room.evidence = []
-                    print(f"[PHASE] Room {room.room_id} -> EVIDENCE")
+                    print(f"[OPENING] All openings in for room {room.room_id}")
                     for p in room.players.values():
                         await p.ws.send_json({
-                            "type": "PHASE_CHANGE",
-                            "payload": {"phase": "EVIDENCE"}
+                            "type": "ALL_OPENINGS_SUBMITTED",
+                            "payload": {}
                         })
 
             #-----------------------------
@@ -375,10 +373,6 @@ async def ws_endpoint(ws: WebSocket):
                 player = room.players[client_id]
                 role = player.role
 
-                if role == "JUDGE":
-                    await ws.send_json({"type": "ERROR", "payload": {"reason": "JUDGE_CANNOT_POST_DEBATE"}})
-                    continue
-
                 text = payload.get("text", "").strip()
                 if not text:
                     await ws.send_json({"type": "ERROR", "payload": {"reason": "EMPTY_DEBATE"}})
@@ -442,17 +436,22 @@ async def ws_endpoint(ws: WebSocket):
                 room.result = {"verdict": verdict, "explanation": explanation}
                 print(f"[VERDICT] Room {room.room_id} -> {verdict}")
 
-                # include openings and evidence for a richer result payload
+                case = get_case(room.case_id)
+                judge_correct = (verdict == case.truth)
+
                 payload = room.result.copy()
                 payload["openings"] = getattr(room, "openings", {})
                 payload["evidence"] = getattr(room, "evidence", [])
+                payload["truth"] = case.truth
+                payload["judge_correct"] = judge_correct
+                payload["truth_explanation"] = case.truth_explanation
 
                 for p in room.players.values():
                     await p.ws.send_json({"type": "GAME_RESULT", "payload": payload})
 
 
             #-----------------------------
-            # ADVANCE PHASE (host only)
+            # ADVANCE PHASE (judge only)
             #-----------------------------
             if mtype == "ADVANCE_PHASE":
                 if client_id not in CLIENT_ROOMS:
@@ -461,18 +460,18 @@ async def ws_endpoint(ws: WebSocket):
                 room_code = CLIENT_ROOMS[client_id]
                 room = get_or_create_room(room_code)
 
-                if room.host_id != client_id:
+                player = room.players.get(client_id)
+                if not player or player.role != "JUDGE":
                     await ws.send_json({
                         "type": "ERROR",
-                        "payload": {"reason": "NOT_HOST"}
+                        "payload": {"reason": "NOT_JUDGE"}
                     })
                     continue
 
                 next_phase = {
+                    "OPENING": "EVIDENCE",
                     "EVIDENCE": "DEBATE",
-                    "DEBATE": "JUDGE_QUESTIONS",
-                    "JUDGE_QUESTIONS": "FINAL",
-                    "FINAL": "VERDICT",
+                    "DEBATE": "VERDICT",
                 }.get(room.phase)
 
                 if not next_phase:

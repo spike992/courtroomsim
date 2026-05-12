@@ -4,7 +4,7 @@ from PySide6.QtWidgets import QWidget, QVBoxLayout, QLabel, QTextEdit, QPushButt
 ROLE_HINTS = {
     "PLAINTIFF": "Make your arguments and respond to the defendant.",
     "DEFENDANT": "Counter the plaintiff's arguments and defend your innocence.",
-    "JUDGE": "Listen to both sides. You may not post debate arguments.",
+    "JUDGE": "Ask questions and keep order. Use the Questions button for suggested prompts.",
 }
 
 ROLE_COLORS = {
@@ -61,13 +61,8 @@ class DebateScreen(QWidget):
         self.role_label.setText(
             f'<span style="color:{color}; font-weight:bold;">{role}</span> — {hint}'
         )
-        # judges should not be able to post debate messages
-        if role == "JUDGE":
-            self.input.setReadOnly(True)
-            self.submit.setEnabled(False)
-        else:
-            self.input.setReadOnly(False)
-            self.submit.setEnabled(True)
+        self.input.setReadOnly(False)
+        self.submit.setEnabled(True)
 
     def add_post(self, role: str, username: str, text: str):
         color = ROLE_COLORS.get(role, "#e5e7eb")

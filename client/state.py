@@ -9,5 +9,6 @@ class ClientState:
         self.is_host = False
         self.openings = {}
         self.evidence = []
+        self.questions_pool = []
 
 STATE = ClientState()

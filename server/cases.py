@@ -165,6 +165,7 @@ def case_view_for_role(case_pack: CasePack, role: RoleName) -> Dict:
             "case_id": case_pack.case_id,
             "title": case_pack.title,
             "public_summary": case_pack.public_summary,
+            "questions_pool": case_pack.questions_pool,
         }
     if role == "PLAINTIFF":
         return {

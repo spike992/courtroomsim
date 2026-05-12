@@ -12,6 +12,7 @@ from PySide6.QtWidgets import QStackedWidget
 from ui.role_reveal import RoleRevealScreen
 from ui.case_screen import CaseScreen
 from PySide6.QtGui import QAction
+from PySide6.QtWidgets import QDialog, QVBoxLayout, QLabel, QDialogButtonBox
 from ui.case_dialog import CaseDialog
 from ui.game_result import GameResultScreen
 
@@ -57,9 +58,14 @@ class MainWindow(QMainWindow):
         tb.addAction(self.case_action)
 
         self.next_phase_action = QAction("Next Phase", self)
-        self.next_phase_action.setEnabled(False)
+        self.next_phase_action.setVisible(False)
         self.next_phase_action.triggered.connect(self.advance_phase)
         tb.addAction(self.next_phase_action)
+
+        self.questions_action = QAction("Questions", self)
+        self.questions_action.setVisible(False)
+        self.questions_action.triggered.connect(self.show_questions)
+        tb.addAction(self.questions_action)
 
         self.net = NetworkClient()
         self._connect_signals()
@@ -111,6 +117,26 @@ class MainWindow(QMainWindow):
             return
         self.case_dialog.set_case(STATE.case_payload)
         self.case_dialog.exec()
+
+    def show_questions(self):
+        if not STATE.questions_pool:
+            return
+        dlg = QDialog(self)
+        dlg.setWindowTitle("Judge Questions")
+        dlg.resize(520, 320)
+        layout = QVBoxLayout(dlg)
+        title = QLabel("Suggested questions for the defendant:")
+        title.setStyleSheet("font-size: 13px; font-weight: bold; margin-bottom: 6px;")
+        layout.addWidget(title)
+        for q in STATE.questions_pool:
+            lbl = QLabel(f"• {q}")
+            lbl.setWordWrap(True)
+            lbl.setStyleSheet("font-size: 12px; padding: 3px 0;")
+            layout.addWidget(lbl)
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
+        buttons.rejected.connect(dlg.reject)
+        layout.addWidget(buttons)
+        dlg.exec()
 
     def join_room(self):
         username = self.lobby.username_input.text().strip()
@@ -209,25 +235,34 @@ class MainWindow(QMainWindow):
 
         if msg["type"] == "CASE_ASSIGNED":
             STATE.case_payload = msg["payload"]
+            STATE.questions_pool = msg["payload"].get("questions_pool", [])
             self.case_action.setEnabled(True)
             self.case_screen.set_case(msg["payload"])
             self.stack.setCurrentWidget(self.case_screen)
 
+        if msg["type"] == "ALL_OPENINGS_SUBMITTED":
+            self.opening_screen.mark_all_submitted()
+            if STATE.role == "JUDGE":
+                self.next_phase_action.setVisible(True)
+
         if msg["type"] == "PHASE_CHANGE":
             phase = msg["payload"]["phase"]
+            self.questions_action.setVisible(False)
             if phase == "OPENING":
+                self.next_phase_action.setVisible(False)
                 self.opening_screen.set_role(STATE.role)
                 self.stack.setCurrentWidget(self.opening_screen)
             elif phase == "EVIDENCE":
                 self.evidence_screen.set_role(STATE.role)
                 self.stack.setCurrentWidget(self.evidence_screen)
-                # only host can advance from evidence onward
-                self.next_phase_action.setEnabled(STATE.is_host)
+                self.next_phase_action.setVisible(STATE.role == "JUDGE")
             elif phase == "DEBATE":
                 self.debate_screen.set_role(STATE.role)
                 self.stack.setCurrentWidget(self.debate_screen)
-                self.next_phase_action.setEnabled(STATE.is_host)
+                self.next_phase_action.setVisible(STATE.role == "JUDGE")
+                self.questions_action.setVisible(STATE.role == "JUDGE" and bool(STATE.questions_pool))
             elif phase == "VERDICT":
+                self.next_phase_action.setVisible(False)
                 self.verdict_screen.set_role(STATE.role)
                 self.stack.setCurrentWidget(self.verdict_screen)
 
@@ -264,7 +299,8 @@ class MainWindow(QMainWindow):
             verdict = msg["payload"].get("verdict")
             explanation = msg["payload"].get("explanation", "")
             self.case_action.setEnabled(False)
-            self.next_phase_action.setEnabled(False)
+            self.next_phase_action.setVisible(False)
+            self.questions_action.setVisible(False)
             # populate result screen with extra data when available
             payload = msg["payload"].copy()
             # include openings/evidence if server kept them

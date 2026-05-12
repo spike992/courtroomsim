@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(Get-ChildItem -Path \"c:\\\\Users\\\\gaspe\\\\Desktop\\\\courtroomsim\\\\courtroomsim\" -Recurse -Force)",
+      "Bash(Select-Object FullName)",
+      "Bash(ConvertTo-Csv -NoTypeInformation)",
+      "Bash(Out-String)",
+      "Bash(ls -la \"c:\\\\Users\\\\gaspe\\\\Desktop\\\\courtroomsim\\\\courtroomsim\\\\\" 2>&1 | head -20)",
+      "Read(//c/Users/gaspe/Desktop/courtroomsim/**)"
+    ]
+  }
+}

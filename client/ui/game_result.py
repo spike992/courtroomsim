@@ -13,7 +13,8 @@ class GameResultScreen(QWidget):
         layout.addWidget(title)
 
         self.verdict_label = QLabel("")
-        self.verdict_label.setStyleSheet("font-size: 16px; color: #111827;")
+        self.verdict_label.setStyleSheet("font-size: 16px;")
+        self.verdict_label.setWordWrap(True)
         layout.addWidget(self.verdict_label)
 
         self.explanation = QTextEdit()
@@ -30,8 +31,28 @@ class GameResultScreen(QWidget):
     def set_result(self, payload: dict):
         verdict = payload.get("verdict", "")
         explanation = payload.get("explanation", "")
-        self.verdict_label.setText(f"Verdict: {verdict}")
-        self.explanation.setPlainText(f"Judge explanation:\n{explanation}")
+        truth = payload.get("truth", "")
+        judge_correct = payload.get("judge_correct")
+
+        verdict_color = "#ef4444" if verdict == "GUILTY" else "#22c55e"
+        verdict_html = f'Verdict: <span style="color:{verdict_color}; font-weight:bold;">{verdict}</span>'
+
+        if judge_correct is not None:
+            if judge_correct:
+                correct_html = ' — <span style="color:#22c55e; font-weight:bold;">Judge was CORRECT</span>'
+            else:
+                correct_html = f' — <span style="color:#ef4444; font-weight:bold;">Judge was WRONG</span> <span style="color:#9ca3af;">(truth: {truth})</span>'
+            verdict_html += correct_html
+
+        self.verdict_label.setText(verdict_html)
+
+        explanation_parts = [f"Judge explanation:\n{explanation}"]
+        if truth and judge_correct is not None:
+            explanation_parts.append(f"\nActual truth: {truth}")
+            truth_explanation = payload.get("truth_explanation", "")
+            if truth_explanation:
+                explanation_parts.append(f"\n{truth_explanation}")
+        self.explanation.setPlainText("\n".join(explanation_parts))
 
         # optional: show openings/evidence if present in payload
         parts = []
