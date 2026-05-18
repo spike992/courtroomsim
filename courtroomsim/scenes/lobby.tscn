@@ -1,0 +1,80 @@
+[gd_scene format=3 uid="uid://flhxe5edemjt"]
+
+[ext_resource type="Script" path="res://lobby.gd" id="1_o1atq"]
+
+[node name="LobbyScreen" type="Control" unique_id=1407887775]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_o1atq")
+
+[node name="MarginContainer" type="MarginContainer" parent="." unique_id=1621831771]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 40
+theme_override_constants/margin_top = 40
+theme_override_constants/margin_right = 40
+theme_override_constants/margin_bottom = 40
+
+[node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer" unique_id=425687706]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="TitleLabel" type="Label" parent="MarginContainer/VBoxContainer" unique_id=33499624]
+layout_mode = 2
+text = "COURT OF LIES"
+
+[node name="StatusLabel" type="Label" parent="MarginContainer/VBoxContainer" unique_id=536659496]
+layout_mode = 2
+text = "Connecting..."
+
+[node name="HBoxContainer" type="HBoxContainer" parent="MarginContainer/VBoxContainer" unique_id=1522370399]
+layout_mode = 2
+
+[node name="UsernameInput" type="LineEdit" parent="MarginContainer/VBoxContainer/HBoxContainer" unique_id=7134712]
+layout_mode = 2
+placeholder_text = "Username"
+
+[node name="RoomInput" type="LineEdit" parent="MarginContainer/VBoxContainer/HBoxContainer" unique_id=196885554]
+layout_mode = 2
+placeholder_text = "Room Code"
+
+[node name="JoinBtn" type="Button" parent="MarginContainer/VBoxContainer" unique_id=1776977044]
+layout_mode = 2
+text = "Join Room"
+
+[node name="HSeparator" type="HSeparator" parent="MarginContainer/VBoxContainer" unique_id=639123317]
+layout_mode = 2
+
+[node name="PlayerList" type="ItemList" parent="MarginContainer/VBoxContainer" unique_id=1533540151]
+layout_mode = 2
+
+[node name="RoleButtons" type="HBoxContainer" parent="MarginContainer/VBoxContainer" unique_id=44599239]
+layout_mode = 2
+
+[node name="JudgeBtn" type="Button" parent="MarginContainer/VBoxContainer/RoleButtons" unique_id=351425852]
+layout_mode = 2
+text = "JUDGE"
+
+[node name="PlaintiffBtn" type="Button" parent="MarginContainer/VBoxContainer/RoleButtons" unique_id=1279358867]
+layout_mode = 2
+text = "DEFENDANT"
+
+[node name="DefendantBtn" type="Button" parent="MarginContainer/VBoxContainer/RoleButtons" unique_id=301033302]
+layout_mode = 2
+text = "PLAINTIFF"
+
+[node name="VoiceToggle" type="CheckButton" parent="MarginContainer/VBoxContainer" unique_id=1945070309]
+layout_mode = 2
+text = "Voice Chat"
+
+[node name="StartBtn" type="Button" parent="MarginContainer/VBoxContainer" unique_id=2017787783]
+layout_mode = 2
+text = "START GAME"

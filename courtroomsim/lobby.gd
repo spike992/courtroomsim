@@ -1,0 +1,78 @@
+extends Control
+
+@onready var status_label: Label = $MarginContainer/VBoxContainer/StatusLabel
+@onready var username_input: LineEdit = $MarginContainer/VBoxContainer/HBoxContainer/UsernameInput
+@onready var room_input: LineEdit = $MarginContainer/VBoxContainer/HBoxContainer/RoomInput
+@onready var join_btn: Button = $MarginContainer/VBoxContainer/JoinBtn
+@onready var player_list: ItemList = $MarginContainer/VBoxContainer/PlayerList
+@onready var judge_btn: Button = $MarginContainer/VBoxContainer/RoleButtons/JudgeBtn
+@onready var plaintiff_btn: Button = $MarginContainer/VBoxContainer/RoleButtons/PlaintiffBtn
+@onready var defendant_btn: Button = $MarginContainer/VBoxContainer/RoleButtons/DefendantBtn
+@onready var voice_toggle: CheckButton = $MarginContainer/VBoxContainer/VoiceToggle
+@onready var start_btn: Button = $MarginContainer/VBoxContainer/StartBtn
+
+func _ready() -> void:
+	NetworkManager.connected_to_server.connect(func(): status_label.text = "Connected to server")
+	NetworkManager.message_received.connect(_on_message)
+	join_btn.pressed.connect(_on_join_pressed)
+	judge_btn.pressed.connect(func(): _select_role("JUDGE"))
+	plaintiff_btn.pressed.connect(func(): _select_role("PLAINTIFF"))
+	defendant_btn.pressed.connect(func(): _select_role("DEFENDANT"))
+	voice_toggle.toggled.connect(func(on): NetworkManager.send("SET_VOICE_CHAT", {"enabled": on}))
+	start_btn.pressed.connect(func(): NetworkManager.send("START_GAME", {}))
+	start_btn.visible = false
+
+func _on_join_pressed() -> void:
+	var username := username_input.text.strip_edges()
+	var room := room_input.text.strip_edges().to_upper()
+	if username.is_empty() or room.is_empty():
+		status_label.text = "Enter username and room code"
+		return
+	NetworkManager.send("JOIN_ROOM", {"room_code": room, "username": username})
+	status_label.text = "Joining %s..." % room
+
+func _select_role(role: String) -> void:
+	GameState.role = role
+	NetworkManager.send("SELECT_ROLE", {"role": role})
+
+func _on_message(msg: Dictionary) -> void:
+	var t: String = msg.get("type", "")
+	var p: Dictionary = msg.get("payload", {})
+	match t:
+		"CONNECT_OK":
+			GameState.client_id = p.get("client_id", "")
+		"ROOM_JOINED":
+			status_label.text = "Joined room %s" % p.get("room_id", "")
+		"PLAYER_LIST_UPDATE":
+			_handle_player_list(p)
+		"ERROR":
+			status_label.text = "Error: %s" % p.get("reason", "unknown")
+
+func _handle_player_list(p: Dictionary) -> void:
+	player_list.clear()
+	var players: Array = p.get("players", [])
+	for player in players:
+		var role: String = player.get("role") if player.get("role") else "—"
+		player_list.add_item("%s [%s]" % [player.get("username", "?"), role])
+
+	GameState.is_host = (GameState.client_id == p.get("host_id", ""))
+	start_btn.visible = GameState.is_host
+
+	var roles := {}
+	for player in players:
+		if player.get("role"):
+			roles[player.get("role")] = true
+	start_btn.disabled = not (roles.has("JUDGE") and roles.has("PLAINTIFF") and roles.has("DEFENDANT"))
+
+	voice_toggle.set_block_signals(true)
+	voice_toggle.button_pressed = p.get("settings", {}).get("voice_chat_enabled", false)
+	voice_toggle.set_block_signals(false)
+	voice_toggle.disabled = not GameState.is_host
+
+	for btn_data in [["JUDGE", judge_btn], ["PLAINTIFF", plaintiff_btn], ["DEFENDANT", defendant_btn]]:
+		var role: String = btn_data[0]
+		var btn: Button = btn_data[1]
+		var mine := (GameState.role == role)
+		var taken := roles.has(role) and not mine
+		btn.disabled = taken
+		btn.modulate = Color(1, 1, 0.3) if mine else Color.WHITE

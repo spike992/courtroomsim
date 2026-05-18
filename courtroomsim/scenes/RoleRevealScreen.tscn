@@ -1,0 +1,30 @@
+[gd_scene format=3 uid="uid://irgvercod7x8"]
+
+[ext_resource type="Script" uid="uid://cjv56y5qt4fer" path="res://scenes/role_reveal.gd" id="1_h8x0u"]
+
+[node name="RoleRevealScreen" type="Control" unique_id=1940196304]
+layout_mode = 3
+anchors_preset = 0
+
+[node name="VBoxContainer" type="VBoxContainer" parent="." unique_id=641562038]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -76.5
+offset_top = -25.0
+offset_right = 76.5
+offset_bottom = 25.0
+grow_horizontal = 2
+grow_vertical = 2
+alignment = 1
+script = ExtResource("1_h8x0u")
+
+[node name="RoleLabel" type="Label" parent="VBoxContainer" unique_id=203088903]
+layout_mode = 2
+
+[node name="SubLabel" type="Label" parent="VBoxContainer" unique_id=195577617]
+layout_mode = 2
+text = "Prepare your case..."
