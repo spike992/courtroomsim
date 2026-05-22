@@ -1,0 +1,61 @@
+[gd_scene format=3 uid="uid://c6h4tswod3xjq"]
+
+[ext_resource type="Script" uid="uid://cgnnvuphpuvt8" path="res://scripts/evidence.gd" id="1_wqesn"]
+
+[node name="EvidenceScreen" type="Control" unique_id=1063056683]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_wqesn")
+
+[node name="MarginContainer" type="MarginContainer" parent="." unique_id=2043715230]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 40
+theme_override_constants/margin_top = 40
+theme_override_constants/margin_right = 40
+theme_override_constants/margin_bottom = 40
+
+[node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer" unique_id=1680811465]
+layout_mode = 2
+
+[node name="PhaseLabel" type="Label" parent="MarginContainer/VBoxContainer" unique_id=785330872]
+layout_mode = 2
+text = "EVIDENCE PHASE"
+
+[node name="RoleLabel" type="Label" parent="MarginContainer/VBoxContainer" unique_id=1152624064]
+layout_mode = 2
+
+[node name="InputArea" type="VBoxContainer" parent="MarginContainer/VBoxContainer" unique_id=1558685809]
+layout_mode = 2
+
+[node name="Input" type="TextEdit" parent="MarginContainer/VBoxContainer/InputArea" unique_id=1901872392]
+custom_minimum_size = Vector2(0, 120)
+layout_mode = 2
+placeholder_text = "Describe your Evidence..."
+
+[node name="SubmitBtn" type="Button" parent="MarginContainer/VBoxContainer/InputArea" unique_id=1106047029]
+layout_mode = 2
+text = "Submit Evidence"
+
+[node name="StatusLabel" type="Label" parent="MarginContainer/VBoxContainer" unique_id=261123202]
+layout_mode = 2
+
+[node name="HSeparator" type="HSeparator" parent="MarginContainer/VBoxContainer" unique_id=1243295155]
+layout_mode = 2
+
+[node name="Log" type="RichTextLabel" parent="MarginContainer/VBoxContainer" unique_id=362357131]
+layout_mode = 2
+size_flags_vertical = 3
+bbcode_enabled = true
+
+[node name="AdvanceBtn" type="Button" parent="MarginContainer/VBoxContainer" unique_id=272672538]
+layout_mode = 2
+text = "Advance to Debate ->"

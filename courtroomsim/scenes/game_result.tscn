@@ -1,0 +1,53 @@
+[gd_scene format=3 uid="uid://kxtmvchmi4xr"]
+
+[ext_resource type="Script" uid="uid://dimf4tiyr1v5g" path="res://scripts/game_result.gd" id="1_1gu6l"]
+
+[node name="GameResultScreen" type="Control" unique_id=2084785396]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_1gu6l")
+
+[node name="MarginContainer" type="MarginContainer" parent="." unique_id=758789959]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 40
+theme_override_constants/margin_top = 40
+theme_override_constants/margin_right = 40
+theme_override_constants/margin_bottom = 40
+
+[node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer" unique_id=1733773423]
+layout_mode = 2
+
+[node name="TitleLabel" type="Label" parent="MarginContainer/VBoxContainer" unique_id=1294245469]
+layout_mode = 2
+text = "GAME RESULT"
+
+[node name="VerdictLabel" type="RichTextLabel" parent="MarginContainer/VBoxContainer" unique_id=1043316637]
+custom_minimum_size = Vector2(0, 60)
+layout_mode = 2
+bbcode_enabled = true
+
+[node name="TruthLabel" type="RichTextLabel" parent="MarginContainer/VBoxContainer" unique_id=1830304121]
+custom_minimum_size = Vector2(0, 60)
+layout_mode = 2
+bbcode_enabled = true
+
+[node name="HSeparator" type="HSeparator" parent="MarginContainer/VBoxContainer" unique_id=925513727]
+layout_mode = 2
+
+[node name="SummaryLog" type="RichTextLabel" parent="MarginContainer/VBoxContainer" unique_id=781528471]
+layout_mode = 2
+size_flags_vertical = 3
+bbcode_enabled = true
+
+[node name="BackBtn" type="Button" parent="MarginContainer/VBoxContainer" unique_id=2002131914]
+layout_mode = 2
+text = "Back to Lobby"

@@ -8,3 +8,4 @@ var case_payload: Dictionary = {}
 var questions_pool: Array = []
 var openings: Dictionary = {}
 var evidence: Array = []
+var game_result: Dictionary = {}

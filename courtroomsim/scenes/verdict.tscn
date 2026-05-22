@@ -1,0 +1,58 @@
+[gd_scene format=3 uid="uid://csosiy3odojb8"]
+
+[ext_resource type="Script" uid="uid://bmptojq54cuh5" path="res://scripts/verdict.gd" id="1_1fhpb"]
+
+[node name="VerdictScreen" type="Control" unique_id=1689626955]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_1fhpb")
+
+[node name="MarginContainer" type="MarginContainer" parent="." unique_id=395797863]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 40
+theme_override_constants/margin_top = 40
+theme_override_constants/margin_right = 40
+theme_override_constants/margin_bottom = 40
+
+[node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer" unique_id=552654665]
+layout_mode = 2
+
+[node name="PhaseLabel" type="Label" parent="MarginContainer/VBoxContainer" unique_id=646991416]
+layout_mode = 2
+text = "VERDICT"
+
+[node name="RoleLabel" type="Label" parent="MarginContainer/VBoxContainer" unique_id=602759148]
+layout_mode = 2
+
+[node name="NoteLabel" type="Label" parent="MarginContainer/VBoxContainer" unique_id=1724553769]
+layout_mode = 2
+text = "Judge: write your justification and deliver the verdict."
+
+[node name="Input" type="TextEdit" parent="MarginContainer/VBoxContainer" unique_id=1562125138]
+custom_minimum_size = Vector2(0, 120)
+layout_mode = 2
+size_flags_vertical = 3
+placeholder_text = "Justification (optional)..."
+
+[node name="BtnRow" type="HBoxContainer" parent="MarginContainer/VBoxContainer" unique_id=502813920]
+layout_mode = 2
+
+[node name="GuiltyBtn" type="Button" parent="MarginContainer/VBoxContainer/BtnRow" unique_id=1654373171]
+layout_mode = 2
+text = "GUILTY"
+
+[node name="NotGuiltyBtn" type="Button" parent="MarginContainer/VBoxContainer/BtnRow" unique_id=531403246]
+layout_mode = 2
+text = "NOT GUILTY"
+
+[node name="StatusLabel" type="Label" parent="MarginContainer/VBoxContainer" unique_id=262989636]
+layout_mode = 2

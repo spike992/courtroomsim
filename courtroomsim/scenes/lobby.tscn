@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://flhxe5edemjt"]
 
-[ext_resource type="Script" path="res://lobby.gd" id="1_o1atq"]
+[ext_resource type="Script" uid="uid://b0qlvrqd080s8" path="res://lobby.gd" id="1_o1atq"]
 
 [node name="LobbyScreen" type="Control" unique_id=1407887775]
 layout_mode = 3
@@ -9,6 +9,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 1
 script = ExtResource("1_o1atq")
 
 [node name="MarginContainer" type="MarginContainer" parent="." unique_id=1621831771]
@@ -65,11 +66,11 @@ text = "JUDGE"
 
 [node name="PlaintiffBtn" type="Button" parent="MarginContainer/VBoxContainer/RoleButtons" unique_id=1279358867]
 layout_mode = 2
-text = "DEFENDANT"
+text = "PLAINTIFF"
 
 [node name="DefendantBtn" type="Button" parent="MarginContainer/VBoxContainer/RoleButtons" unique_id=301033302]
 layout_mode = 2
-text = "PLAINTIFF"
+text = "DEFENDANT"
 
 [node name="VoiceToggle" type="CheckButton" parent="MarginContainer/VBoxContainer" unique_id=1945070309]
 layout_mode = 2

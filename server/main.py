@@ -297,8 +297,8 @@ async def ws_endpoint(ws: WebSocket):
                         }
                     })
 
-                # notify when all 3 roles have submitted — host advances manually
-                all_roles = {"JUDGE", "PLAINTIFF", "DEFENDANT"}
+                # notify when both sides have submitted — judge advances manually
+                all_roles = {"PLAINTIFF", "DEFENDANT"}
                 if all_roles.issubset(room.openings.keys()):
                     print(f"[OPENING] All openings in for room {room.room_id}")
                     for p in room.players.values():
