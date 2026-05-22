@@ -34,6 +34,7 @@ text = "DEBATE PHASE	"
 layout_mode = 2
 
 [node name="Input" type="TextEdit" parent="MarginContainer/VBoxContainer" unique_id=1945892636]
+custom_minimum_size = Vector2(0, 120)
 layout_mode = 2
 placeholder_text = "Write your argument..."
 
