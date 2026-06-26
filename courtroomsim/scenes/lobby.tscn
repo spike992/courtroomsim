@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://flhxe5edemjt"]
 
 [ext_resource type="Script" uid="uid://b0qlvrqd080s8" path="res://lobby.gd" id="1_o1atq"]
+[ext_resource type="PackedScene" path="res://scenes/CharacterBar.tscn" id="2_cb"]
 
 [node name="LobbyScreen" type="Control" unique_id=1407887775]
 layout_mode = 3
@@ -27,6 +28,9 @@ theme_override_constants/margin_bottom = 40
 [node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer" unique_id=425687706]
 layout_mode = 2
 theme_override_constants/separation = 10
+
+[node name="CharacterBar" parent="MarginContainer/VBoxContainer" instance=ExtResource("2_cb")]
+layout_mode = 2
 
 [node name="TitleLabel" type="Label" parent="MarginContainer/VBoxContainer" unique_id=33499624]
 layout_mode = 2

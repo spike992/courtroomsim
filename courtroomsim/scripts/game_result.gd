@@ -44,9 +44,11 @@ func _populate(p: Dictionary) -> void:
 			summary_log.append_text("[color=#%s][b][%s] %s:[/b][/color] %s\n\n" % [hex, e.get("role", ""), e.get("username", ""), e.get("text", "")])
 
 func _on_back() -> void:
-	GameState.role = ""
-	GameState.phase = ""
+	# keep role, is_host, players_by_role — server still has the room state
+	# so players can immediately start a rematch with same roles
+	GameState.current_phase = ""
 	GameState.case_payload = {}
+	GameState.case_id = ""
 	GameState.questions_pool = []
 	GameState.openings = {}
 	GameState.evidence = []

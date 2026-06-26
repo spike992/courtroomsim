@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://duq3gh5c3bfei"]
 
 [ext_resource type="Script" uid="uid://crymkr8lavltq" path="res://scripts/debate.gd" id="1_d1tnc"]
+[ext_resource type="PackedScene" path="res://scenes/CharacterBar.tscn" id="2_cb"]
 
 [node name="DebateScreen" type="Control" unique_id=1471056678]
 layout_mode = 3
@@ -24,6 +25,9 @@ theme_override_constants/margin_right = 40
 theme_override_constants/margin_bottom = 40
 
 [node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer" unique_id=1556135443]
+layout_mode = 2
+
+[node name="CharacterBar" parent="MarginContainer/VBoxContainer" instance=ExtResource("2_cb")]
 layout_mode = 2
 
 [node name="PhaseLabel" type="Label" parent="MarginContainer/VBoxContainer" unique_id=153645215]

@@ -10,6 +10,7 @@ extends Control
 @onready var defendant_btn: Button = $MarginContainer/VBoxContainer/RoleButtons/DefendantBtn
 @onready var voice_toggle: CheckButton = $MarginContainer/VBoxContainer/VoiceToggle
 @onready var start_btn: Button = $MarginContainer/VBoxContainer/StartBtn
+@onready var char_bar: HBoxContainer = $MarginContainer/VBoxContainer/CharacterBar
 
 func _ready() -> void:
 	NetworkManager.connected_to_server.connect(func(): status_label.text = "Connected to server")
@@ -21,6 +22,11 @@ func _ready() -> void:
 	voice_toggle.toggled.connect(func(on): NetworkManager.send("SET_VOICE_CHAT", {"enabled": on}))
 	start_btn.pressed.connect(func(): NetworkManager.send("START_GAME", {}))
 	start_btn.visible = false
+
+	# returning from a finished game — restore UI from cached state
+	# server still holds the room, no PLAYER_LIST_UPDATE will arrive automatically
+	if GameState.client_id != "" and not GameState.players_by_role.is_empty():
+		_restore_from_state()
 
 func _on_join_pressed() -> void:
 	var username := username_input.text.strip_edges()
@@ -48,12 +54,37 @@ func _on_message(msg: Dictionary) -> void:
 		"ERROR":
 			status_label.text = "Error: %s" % p.get("reason", "unknown")
 
+func _restore_from_state() -> void:
+	status_label.text = "Back in lobby — ready for rematch"
+	player_list.clear()
+	var roles := {}
+	for role in GameState.players_by_role:
+		var uname: String = GameState.players_by_role[role]
+		player_list.add_item("%s [%s]" % [uname, role])
+		roles[role] = true
+	char_bar.update_from_players(_players_array_from_state())
+	start_btn.visible = GameState.is_host
+	start_btn.disabled = not (roles.has("JUDGE") and roles.has("PLAINTIFF") and roles.has("DEFENDANT"))
+	for btn_data in [["JUDGE", judge_btn], ["PLAINTIFF", plaintiff_btn], ["DEFENDANT", defendant_btn]]:
+		var role: String = btn_data[0]
+		var btn: Button = btn_data[1]
+		var mine := (GameState.role == role)
+		btn.disabled = roles.has(role) and not mine
+		btn.modulate = Color(1, 1, 0.3) if mine else Color.WHITE
+
+func _players_array_from_state() -> Array:
+	var arr := []
+	for role in GameState.players_by_role:
+		arr.append({"username": GameState.players_by_role[role], "role": role})
+	return arr
+
 func _handle_player_list(p: Dictionary) -> void:
 	player_list.clear()
 	var players: Array = p.get("players", [])
 	for player in players:
 		var role: String = player.get("role") if player.get("role") else "—"
 		player_list.add_item("%s [%s]" % [player.get("username", "?"), role])
+	char_bar.update_from_players(players)
 
 	GameState.is_host = (GameState.client_id == p.get("host_id", ""))
 	start_btn.visible = GameState.is_host

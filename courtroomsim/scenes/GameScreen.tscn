@@ -1,0 +1,178 @@
+[gd_scene format=3 uid="uid://bav23oniq51js"]
+
+[ext_resource type="Script" uid="uid://uuy751cniqdu" path="res://scripts/GameScreen.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/CharacterPanel.tscn" id="2"]
+[ext_resource type="Texture2D" uid="uid://cdk10hbuaynfh" path="res://assets/background.png" id="2_osnef"]
+
+[node name="GameScreen" type="Control" unique_id=823003143]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1")
+
+[node name="Background" type="TextureRect" parent="." unique_id=673543749]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("2_osnef")
+expand_mode = 1
+
+[node name="JudgePanel" parent="." unique_id=1073441621 instance=ExtResource("2")]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.32
+anchor_top = 0.18
+anchor_right = 0.68
+anchor_bottom = 0.72
+offset_left = 94.360016
+offset_top = 85.35999
+offset_right = -87.0
+offset_bottom = -57.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="DefendantPanel" parent="." unique_id=2061107701 instance=ExtResource("2")]
+layout_mode = 1
+anchors_preset = -1
+anchor_top = 0.5
+anchor_right = 0.22
+anchor_bottom = 1.0
+offset_top = 32.0
+offset_right = -6.4400024
+offset_bottom = -2.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="PlaintiffPanel" parent="." unique_id=565872901 instance=ExtResource("2")]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.78
+anchor_top = 0.28
+anchor_right = 1.0
+anchor_bottom = 0.96
+offset_left = 19.440063
+offset_top = 179.56
+offset_right = -1.5599365
+offset_bottom = 24.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="LeftPanel" type="PanelContainer" parent="." unique_id=1698086554]
+layout_mode = 1
+anchors_preset = -1
+anchor_top = 0.06
+anchor_right = 0.22
+anchor_bottom = 0.5
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBox" type="VBoxContainer" parent="LeftPanel" unique_id=1153777801]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="PhaseLabel" type="Label" parent="LeftPanel/VBox" unique_id=770124643]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+
+[node name="ChatLog" type="RichTextLabel" parent="LeftPanel/VBox" unique_id=444246210]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_font_sizes/normal_font_size = 12
+bbcode_enabled = true
+scroll_following = true
+
+[node name="TopBar" type="HBoxContainer" parent="." unique_id=1974082006]
+layout_mode = 1
+anchors_preset = -1
+anchor_right = 0.55
+anchor_bottom = 0.07
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 4
+
+[node name="CaseDetailsBtn" type="Button" parent="TopBar" unique_id=2019593812]
+layout_mode = 2
+text = "Case Details"
+
+[node name="HelpBtn" type="Button" parent="TopBar" unique_id=1321938355]
+layout_mode = 2
+text = "Help"
+
+[node name="ManageBtns" type="VBoxContainer" parent="." unique_id=1554424513]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.72
+anchor_right = 1.0
+anchor_bottom = 0.15
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="AdvanceBtn" type="Button" parent="ManageBtns" unique_id=1528642041]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Advance Phase →"
+
+[node name="QuestionsBtn" type="Button" parent="ManageBtns" unique_id=2146801112]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Questions 📋"
+
+[node name="InputArea" type="VBoxContainer" parent="." unique_id=1658751214]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.22
+anchor_top = 0.8
+anchor_right = 0.78
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 4
+
+[node name="Input" type="TextEdit" parent="InputArea" unique_id=992028133]
+custom_minimum_size = Vector2(0, 55)
+layout_mode = 2
+size_flags_vertical = 3
+placeholder_text = "Write your statement..."
+
+[node name="SubmitBtn" type="Button" parent="InputArea" unique_id=742268971]
+layout_mode = 2
+text = "Submit"
+
+[node name="VerdictArea" type="VBoxContainer" parent="." unique_id=844617394]
+visible = false
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.22
+anchor_top = 0.72
+anchor_right = 0.78
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 6
+
+[node name="VerdictInput" type="TextEdit" parent="VerdictArea" unique_id=2030654602]
+custom_minimum_size = Vector2(0, 55)
+layout_mode = 2
+size_flags_vertical = 3
+placeholder_text = "Justification (optional)..."
+
+[node name="BtnRow" type="HBoxContainer" parent="VerdictArea" unique_id=1486940167]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="GuiltyBtn" type="Button" parent="VerdictArea/BtnRow" unique_id=952278718]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "GUILTY"
+
+[node name="NotGuiltyBtn" type="Button" parent="VerdictArea/BtnRow" unique_id=1328178645]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "NOT GUILTY"

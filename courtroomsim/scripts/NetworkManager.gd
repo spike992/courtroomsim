@@ -6,8 +6,23 @@ signal connected_to_server
 var socket := WebSocketPeer.new()
 var _state := WebSocketPeer.STATE_CLOSED
 
+const DEFAULT_URL := "ws://127.0.0.1:8000/ws"
+
+func _get_server_url() -> String:
+	if OS.has_feature("editor"):
+		return DEFAULT_URL
+	var cfg_path := OS.get_executable_path().get_base_dir().path_join("server.cfg")
+	if FileAccess.file_exists(cfg_path):
+		var f := FileAccess.open(cfg_path, FileAccess.READ)
+		if f:
+			var url := f.get_line().strip_edges()
+			f.close()
+			if not url.is_empty():
+				return url
+	return DEFAULT_URL
+
 func _ready() -> void:
-	socket.connect_to_url("ws://127.0.0.1:8000/ws")
+	socket.connect_to_url(_get_server_url())
 
 func _process(_delta: float) -> void:
 	socket.poll()
