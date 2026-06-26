@@ -55,11 +55,18 @@ placeholder_text = "Room Code"
 layout_mode = 2
 text = "Join Room"
 
+[node name="LeaveBtn" type="Button" parent="MarginContainer/VBoxContainer" unique_id=1776977045]
+layout_mode = 2
+text = "Leave Room"
+visible = false
+
 [node name="HSeparator" type="HSeparator" parent="MarginContainer/VBoxContainer" unique_id=639123317]
 layout_mode = 2
 
 [node name="PlayerList" type="ItemList" parent="MarginContainer/VBoxContainer" unique_id=1533540151]
 layout_mode = 2
+custom_minimum_size = Vector2(0, 80)
+size_flags_vertical = 3
 
 [node name="RoleButtons" type="HBoxContainer" parent="MarginContainer/VBoxContainer" unique_id=44599239]
 layout_mode = 2

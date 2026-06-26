@@ -43,3 +43,9 @@ func _process(_delta: float) -> void:
 func send(msg_type: String, payload: Dictionary = {}) -> void:
 	if socket.get_ready_state() == WebSocketPeer.STATE_OPEN:
 		socket.send_text(JSON.stringify({"type": msg_type, "payload": payload}))
+
+func reconnect() -> void:
+	socket.close()
+	_state = WebSocketPeer.STATE_CLOSED
+	socket = WebSocketPeer.new()
+	socket.connect_to_url(_get_server_url())

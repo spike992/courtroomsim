@@ -30,7 +30,10 @@ func _ready() -> void:
 	_style_panel(left_panel)
 
 	submit_btn.pressed.connect(_on_submit)
-	advance_btn.pressed.connect(func(): NetworkManager.send("ADVANCE_PHASE", {}))
+	advance_btn.pressed.connect(func():
+		advance_btn.disabled = true
+		NetworkManager.send("ADVANCE_PHASE", {})
+	)
 	guilty_btn.pressed.connect(func(): _submit_verdict("GUILTY"))
 	not_guilty_btn.pressed.connect(func(): _submit_verdict("NOT_GUILTY"))
 	$TopBar/CaseDetailsBtn.pressed.connect(_show_case_details)
@@ -53,7 +56,10 @@ func _set_phase(phase: String) -> void:
 
 	input_area.visible    = false
 	advance_btn.visible   = false
+	advance_btn.disabled  = false
 	verdict_area.visible  = false
+	submit_btn.disabled   = false
+	input.editable        = true
 
 	match phase:
 		"OPENING":
@@ -64,10 +70,10 @@ func _set_phase(phase: String) -> void:
 			advance_btn.visible = is_judge
 			submit_btn.text     = "Submit Evidence"
 		"DEBATE":
-			input_area.visible    = not is_judge
+			input_area.visible    = true
 			advance_btn.visible   = is_judge
 			questions_btn.visible = is_judge and not GameState.questions_pool.is_empty()
-			submit_btn.text       = "Post Argument"
+			submit_btn.text       = "Ask Question" if is_judge else "Post Argument"
 		"VERDICT":
 			verdict_area.visible = is_judge
 			if not is_judge:

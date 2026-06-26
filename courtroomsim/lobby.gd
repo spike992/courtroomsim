@@ -10,6 +10,7 @@ extends Control
 @onready var defendant_btn: Button = $MarginContainer/VBoxContainer/RoleButtons/DefendantBtn
 @onready var voice_toggle: CheckButton = $MarginContainer/VBoxContainer/VoiceToggle
 @onready var start_btn: Button = $MarginContainer/VBoxContainer/StartBtn
+@onready var leave_btn: Button = $MarginContainer/VBoxContainer/LeaveBtn
 @onready var char_bar: HBoxContainer = $MarginContainer/VBoxContainer/CharacterBar
 
 func _ready() -> void:
@@ -22,6 +23,7 @@ func _ready() -> void:
 	voice_toggle.toggled.connect(func(on): NetworkManager.send("SET_VOICE_CHAT", {"enabled": on}))
 	start_btn.pressed.connect(func(): NetworkManager.send("START_GAME", {}))
 	start_btn.visible = false
+	leave_btn.pressed.connect(_on_leave_pressed)
 
 	# returning from a finished game — restore UI from cached state
 	# server still holds the room, no PLAYER_LIST_UPDATE will arrive automatically
@@ -37,9 +39,26 @@ func _on_join_pressed() -> void:
 	NetworkManager.send("JOIN_ROOM", {"room_code": room, "username": username})
 	status_label.text = "Joining %s..." % room
 
+func _on_leave_pressed() -> void:
+	GameState.client_id = ""
+	GameState.role = ""
+	GameState.is_host = false
+	GameState.players_by_role.clear()
+	player_list.clear()
+	char_bar.update_from_players([])
+	start_btn.visible = false
+	leave_btn.visible = false
+	join_btn.visible = true
+	status_label.text = "Left room."
+	NetworkManager.reconnect()
+
 func _select_role(role: String) -> void:
-	GameState.role = role
-	NetworkManager.send("SELECT_ROLE", {"role": role})
+	if GameState.role == role:
+		GameState.role = ""
+		NetworkManager.send("SELECT_ROLE", {"role": ""})
+	else:
+		GameState.role = role
+		NetworkManager.send("SELECT_ROLE", {"role": role})
 
 func _on_message(msg: Dictionary) -> void:
 	var t: String = msg.get("type", "")
@@ -49,6 +68,8 @@ func _on_message(msg: Dictionary) -> void:
 			GameState.client_id = p.get("client_id", "")
 		"ROOM_JOINED":
 			status_label.text = "Joined room %s" % p.get("room_id", "")
+			join_btn.visible = false
+			leave_btn.visible = true
 		"PLAYER_LIST_UPDATE":
 			_handle_player_list(p)
 		"ERROR":

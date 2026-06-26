@@ -17,6 +17,9 @@ func _populate(p: Dictionary) -> void:
 	var verdict: String = p.get("verdict", "")
 	var verdict_color := "#ef4444" if verdict == "GUILTY" else "#22c55e"
 	verdict_label.append_text("Verdict: [color=%s][b]%s[/b][/color]" % [verdict_color, verdict])
+	var explanation: String = p.get("explanation", "")
+	if explanation:
+		verdict_label.append_text("\n[color=#d1d5db]%s[/color]" % explanation)
 
 	var judge_correct: bool = p.get("judge_correct", false)
 	var truth: String = p.get("truth", "")

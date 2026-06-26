@@ -163,18 +163,21 @@ async def ws_endpoint(ws: WebSocket):
                 selected_role = payload.get("role")
                 print(f"{room.players[client_id].username} selected {selected_role}")
 
+                if not selected_role:
+                    room.players[client_id].role = None
+                    await broadcast_player_list(room)
+                    continue
+
                 # preveri ali je role že zasedena
                 for p in room.players.values():
-                    if p.role == selected_role:
+                    if p.role == selected_role and p.id != client_id:
                         await ws.send_json({
                             "type": "ERROR",
                             "payload": {"reason": "ROLE_TAKEN"}
                         })
                         break
                 else:
-                    # dodeli role
                     room.players[client_id].role = selected_role
-
                     await broadcast_player_list(room)
 
             #-----------------------------

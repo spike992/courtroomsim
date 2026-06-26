@@ -33,6 +33,9 @@ func _apply_transparent() -> void:
 func set_username(username: String) -> void:
 	name_label.text = username
 
+func get_username() -> String:
+	return name_label.text
+
 func set_texture(texture: Texture2D) -> void:
 	sprite_texture.texture = texture
 	sprite_rect.color = Color(0, 0, 0, 0) if texture else Color(ROLE_COLOR.get(_role, Color(0.3, 0.3, 0.3)).darkened(0.5), 0.35)

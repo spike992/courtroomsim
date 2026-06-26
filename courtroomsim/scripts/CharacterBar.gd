@@ -19,10 +19,19 @@ func update_from_players(players: Array) -> void:
 	judge_panel.set_username("—")
 	plaintiff_panel.set_username("—")
 	defendant_panel.set_username("—")
+	var unassigned: Array[String] = []
 	for p in players:
 		var r = p.get("role")
 		if r != null and r != "":
 			_panel_for(r).set_username(p.get("username", "?"))
+		else:
+			unassigned.append(p.get("username", "?"))
+	if not unassigned.is_empty():
+		var waiting := ", ".join(unassigned)
+		for panel in [judge_panel, plaintiff_panel, defendant_panel]:
+			if panel.get_username() == "—":
+				panel.set_username("(%s?)" % waiting)
+				break
 
 func pulse_role(role: String) -> void:
 	_panel_for(role).pulse()
