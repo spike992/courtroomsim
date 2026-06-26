@@ -1,6 +1,4 @@
-- no leave lobby 
-- cant click off a role if all are selected
-- Can't see the players in the lobby if they havent clicked anything
+- no leave lobby button
 - after opening statement no one can type anything even tho he is supposed to
 - after phase 2 the next phase goes strait to verdict? maybe need to add more stages 
 - maybe we need to add a witness or 2 mechanic
