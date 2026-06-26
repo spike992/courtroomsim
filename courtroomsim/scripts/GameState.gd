@@ -1,6 +1,8 @@
 extends Node
 
 var client_id: String = ""
+var username: String = ""
+var room_code: String = ""
 var role: String = ""
 var phase: String = ""
 var is_host: bool = false

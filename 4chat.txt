@@ -1,8 +1,4 @@
-- no leave lobby button
-- after opening statement no one can type anything even tho he is supposed to
-- after phase 2 the next phase goes strait to verdict? maybe need to add more stages 
 - maybe we need to add a witness or 2 mechanic
 - missing voice comms entirely
 - cases more complex
 - defendant needs to be 90% of his innocence or not
-- it doesnt show whats written in the verdict at the end

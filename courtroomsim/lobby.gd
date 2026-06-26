@@ -36,12 +36,16 @@ func _on_join_pressed() -> void:
 	if username.is_empty() or room.is_empty():
 		status_label.text = "Enter username and room code"
 		return
+	GameState.username = username
+	GameState.room_code = room
 	NetworkManager.send("JOIN_ROOM", {"room_code": room, "username": username})
 	status_label.text = "Joining %s..." % room
 
 func _on_leave_pressed() -> void:
 	GameState.client_id = ""
 	GameState.role = ""
+	GameState.username = ""
+	GameState.room_code = ""
 	GameState.is_host = false
 	GameState.players_by_role.clear()
 	player_list.clear()
@@ -49,6 +53,8 @@ func _on_leave_pressed() -> void:
 	start_btn.visible = false
 	leave_btn.visible = false
 	join_btn.visible = true
+	username_input.text = ""
+	room_input.text = ""
 	status_label.text = "Left room."
 	NetworkManager.reconnect()
 
@@ -76,7 +82,11 @@ func _on_message(msg: Dictionary) -> void:
 			status_label.text = "Error: %s" % p.get("reason", "unknown")
 
 func _restore_from_state() -> void:
-	status_label.text = "Back in lobby — ready for rematch"
+	status_label.text = "Room: %s  |  Playing as: %s" % [GameState.room_code, GameState.username]
+	username_input.text = GameState.username
+	room_input.text = GameState.room_code
+	join_btn.visible = false
+	leave_btn.visible = true
 	player_list.clear()
 	var roles := {}
 	for role in GameState.players_by_role:
