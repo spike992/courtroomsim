@@ -14,3 +14,8 @@ var evidence: Array = []
 var game_result: Dictionary = {}
 var players_by_role: Dictionary = {}  # role -> username
 var current_phase: String = ""
+
+# witness system
+var witness_bias: int = 50            # lobby setting (0-100)
+var my_witnesses: Array = []          # this player's callable roster (stripped)
+var witness_turn: String = ""         # whose turn to call: PLAINTIFF / DEFENDANT / ""

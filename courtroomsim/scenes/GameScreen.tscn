@@ -176,3 +176,55 @@ text = "GUILTY"
 layout_mode = 2
 size_flags_horizontal = 3
 text = "NOT GUILTY"
+
+[node name="WitnessStand" type="ColorRect" parent="." unique_id=1900000001]
+visible = false
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.42
+anchor_top = 0.30
+anchor_right = 0.58
+anchor_bottom = 0.62
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.95, 0.85, 0.2, 1)
+
+[node name="WitnessName" type="Label" parent="WitnessStand" unique_id=1900000002]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.05, 0.05, 0.08, 1)
+theme_override_font_sizes/font_size = 13
+text = "Witness"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 2
+
+[node name="WitnessArea" type="VBoxContainer" parent="." unique_id=1900000003]
+visible = false
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.22
+anchor_top = 0.78
+anchor_right = 0.78
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 4
+
+[node name="WitnessStatus" type="Label" parent="WitnessArea" unique_id=1900000004]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = ""
+autowrap_mode = 2
+
+[node name="CallButtons" type="HBoxContainer" parent="WitnessArea" unique_id=1900000005]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="QuestionButtons" type="VBoxContainer" parent="WitnessArea" unique_id=1900000006]
+layout_mode = 2
+theme_override_constants/separation = 4

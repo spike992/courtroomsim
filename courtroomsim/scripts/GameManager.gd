@@ -23,6 +23,7 @@ func _on_message(msg: Dictionary) -> void:
 			GameState.case_payload = p
 			GameState.case_id = p.get("case_id", "")
 			GameState.questions_pool = p.get("questions_pool", [])
+			GameState.my_witnesses = p.get("witnesses", [])
 
 		"PHASE_CHANGE":
 			var phase: String = p.get("phase", "")

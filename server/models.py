@@ -12,6 +12,7 @@ class Phase(str, Enum):
     INIT = "INIT"
     OPENING = "OPENING"
     EVIDENCE = "EVIDENCE"
+    WITNESS = "WITNESS"
     DEBATE = "DEBATE"
     JUDGE_QUESTIONS = "JUDGE_QUESTIONS"
     FINAL = "FINAL"
@@ -35,3 +36,9 @@ class GameRoom:
     voice_chat_enabled: bool = False
     openings: Dict[str, str] = field(default_factory=dict)   # role -> text
     evidence: List[Dict] = field(default_factory=list)        # submitted evidence cards
+
+    # witness system
+    witness_bias: int = 50                                    # 0-100 % chance a witness answers "pro" the caller
+    witness_turn: Optional[str] = None                        # "PLAINTIFF" / "DEFENDANT" / None
+    witnesses_called: Dict[str, str] = field(default_factory=dict)          # role -> witness_id
+    witness_questions_asked: Dict[str, list] = field(default_factory=dict)  # role -> [question_id, ...]

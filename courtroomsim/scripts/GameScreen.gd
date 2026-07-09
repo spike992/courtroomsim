@@ -16,9 +16,21 @@ extends Control
 @onready var verdict_input: TextEdit        = $VerdictArea/VerdictInput
 @onready var guilty_btn: Button             = $VerdictArea/BtnRow/GuiltyBtn
 @onready var not_guilty_btn: Button         = $VerdictArea/BtnRow/NotGuiltyBtn
+@onready var witness_stand: ColorRect       = $WitnessStand
+@onready var witness_name: Label            = $WitnessStand/WitnessName
+@onready var witness_area: VBoxContainer    = $WitnessArea
+@onready var witness_status: Label          = $WitnessArea/WitnessStatus
+@onready var call_buttons: HBoxContainer     = $WitnessArea/CallButtons
+@onready var question_buttons: VBoxContainer  = $WitnessArea/QuestionButtons
 
 const ROLE_COLOR := {
 	"JUDGE": "3b82f6", "PLAINTIFF": "ef4444", "DEFENDANT": "22c55e"
+}
+const ROLE_TITLE := {
+	"PLAINTIFF": "Prosecution", "DEFENDANT": "Defense"
+}
+const STANCE_COLOR := {
+	"PRO": "22c55e", "ANTI": "ef4444"
 }
 
 func _ready() -> void:
@@ -42,6 +54,8 @@ func _ready() -> void:
 	advance_btn.visible = false
 	verdict_area.visible = false
 	input_area.visible = false
+	witness_stand.visible = false
+	witness_area.visible = false
 
 	NetworkManager.message_received.connect(_on_message)
 
@@ -60,6 +74,8 @@ func _set_phase(phase: String) -> void:
 	verdict_area.visible  = false
 	submit_btn.disabled   = false
 	input.editable        = true
+	witness_area.visible  = false
+	advance_btn.text      = "Advance Phase →"
 
 	match phase:
 		"OPENING":
@@ -69,6 +85,11 @@ func _set_phase(phase: String) -> void:
 			input_area.visible  = not is_judge
 			advance_btn.visible = is_judge
 			submit_btn.text     = "Submit Evidence"
+		"WITNESS":
+			advance_btn.visible = is_judge
+			advance_btn.text    = "Next →"
+			witness_area.visible = true
+			_refresh_witness_ui()
 		"DEBATE":
 			input_area.visible    = true
 			advance_btn.visible   = is_judge
@@ -121,6 +142,103 @@ func _on_message(msg: Dictionary) -> void:
 		"DEBATE_POSTED":
 			_append_log(p.get("role", ""), p.get("username", ""), p.get("text", ""))
 			_pulse(p.get("role", ""))
+		"WITNESS_TURN":
+			GameState.witness_turn = p.get("turn", "")
+			witness_stand.visible = false
+			_clear_children(question_buttons)
+			_refresh_witness_ui()
+		"WITNESS_CALLED":
+			_on_witness_called(p)
+		"WITNESS_RESPONSE":
+			_on_witness_response(p)
+		"WITNESS_DISMISSED":
+			_on_witness_dismissed(p)
+
+# --------------------------------------------------
+# WITNESS PHASE
+# --------------------------------------------------
+
+func _refresh_witness_ui() -> void:
+	if GameState.current_phase != "WITNESS":
+		return
+	_clear_children(call_buttons)
+
+	var turn: String = GameState.witness_turn
+	var side: String = ROLE_TITLE.get(turn, turn)
+
+	var my_turn := GameState.role == turn
+	var already_called := witness_stand.visible
+
+	if my_turn and not already_called:
+		witness_status.text = "You may call one witness to the stand:"
+		for w in GameState.my_witnesses:
+			var btn := Button.new()
+			btn.text = str(w.get("name", "Witness"))
+			btn.tooltip_text = str(w.get("description", ""))
+			var wid: String = str(w.get("id", ""))
+			btn.pressed.connect(func(): _call_witness(wid))
+			call_buttons.add_child(btn)
+	elif my_turn and already_called:
+		witness_status.text = "Your witness is on the stand — ask your questions."
+	else:
+		witness_status.text = "%s is calling a witness..." % side
+
+func _call_witness(witness_id: String) -> void:
+	NetworkManager.send("CALL_WITNESS", {"witness_id": witness_id})
+	_clear_children(call_buttons)
+	witness_status.text = "Calling witness..."
+
+func _on_witness_called(p: Dictionary) -> void:
+	var wname: String = p.get("name", "Witness")
+	var role: String = p.get("role", "")
+	witness_stand.visible = true
+	witness_name.text = wname
+	var side: String = ROLE_TITLE.get(role, role)
+	_append_log("", "COURT", "%s calls %s to the stand." % [side, wname])
+
+	_clear_children(call_buttons)
+	_clear_children(question_buttons)
+
+	# only the calling side gets to ask
+	if GameState.role == role:
+		witness_status.text = "Ask your questions (3 max):"
+		for q in p.get("questions", []):
+			var btn := Button.new()
+			btn.text = str(q.get("text", ""))
+			btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			var qid: String = str(q.get("id", ""))
+			btn.pressed.connect(func(): _ask_witness(qid, btn))
+			question_buttons.add_child(btn)
+	else:
+		_refresh_witness_ui()
+
+func _ask_witness(question_id: String, btn: Button) -> void:
+	btn.disabled = true
+	NetworkManager.send("ASK_WITNESS", {"question_id": question_id})
+
+func _on_witness_response(p: Dictionary) -> void:
+	var wname: String = p.get("witness_name", "Witness")
+	var stance: String = p.get("stance", "")
+	var hex: String = STANCE_COLOR.get(stance, "9ca3af")
+	# question line (grey) then the witness answer (tinted by stance)
+	chat_log.append_text("[color=#9ca3af][i]Q: %s[/i][/color]\n" % p.get("question_text", ""))
+	chat_log.append_text("[color=#%s][b]%s:[/b] %s[/color]\n[color=#2a2a3a]──────────────[/color]\n\n" % [hex, wname, p.get("response_text", "")])
+	witness_name.modulate = Color("#" + hex)
+	var remaining: int = int(p.get("remaining", 0))
+	if GameState.role == p.get("role", "") and remaining > 0:
+		witness_status.text = "Questions remaining: %d" % remaining
+
+func _on_witness_dismissed(p: Dictionary) -> void:
+	witness_stand.visible = false
+	witness_name.modulate = Color.WHITE
+	_clear_children(question_buttons)
+	_append_log("", "COURT", "The witness steps down.")
+	_refresh_witness_ui()
+
+func _clear_children(node: Node) -> void:
+	for c in node.get_children():
+		node.remove_child(c)
+		c.queue_free()
 
 func _append_log(role: String, username: String, text: String) -> void:
 	var hex: String = ROLE_COLOR.get(role, "9ca3af")

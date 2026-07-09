@@ -9,6 +9,8 @@ extends Control
 @onready var plaintiff_btn: Button = $MarginContainer/VBoxContainer/RoleButtons/PlaintiffBtn
 @onready var defendant_btn: Button = $MarginContainer/VBoxContainer/RoleButtons/DefendantBtn
 @onready var voice_toggle: CheckButton = $MarginContainer/VBoxContainer/VoiceToggle
+@onready var witness_slider: HSlider = $MarginContainer/VBoxContainer/WitnessBiasRow/WitnessBiasSlider
+@onready var witness_value: Label = $MarginContainer/VBoxContainer/WitnessBiasRow/WitnessBiasValue
 @onready var start_btn: Button = $MarginContainer/VBoxContainer/StartBtn
 @onready var leave_btn: Button = $MarginContainer/VBoxContainer/LeaveBtn
 @onready var char_bar: HBoxContainer = $MarginContainer/VBoxContainer/CharacterBar
@@ -21,6 +23,7 @@ func _ready() -> void:
 	plaintiff_btn.pressed.connect(func(): _select_role("PLAINTIFF"))
 	defendant_btn.pressed.connect(func(): _select_role("DEFENDANT"))
 	voice_toggle.toggled.connect(func(on): NetworkManager.send("SET_VOICE_CHAT", {"enabled": on}))
+	witness_slider.value_changed.connect(_on_witness_bias_changed)
 	start_btn.pressed.connect(func(): NetworkManager.send("START_GAME", {}))
 	start_btn.visible = false
 	leave_btn.pressed.connect(_on_leave_pressed)
@@ -58,6 +61,19 @@ func _on_leave_pressed() -> void:
 	status_label.text = "Left room."
 	NetworkManager.reconnect()
 
+func _on_witness_bias_changed(value: float) -> void:
+	witness_value.text = "%d%%" % int(value)
+	GameState.witness_bias = int(value)
+	NetworkManager.send("SET_WITNESS_BIAS", {"value": int(value)})
+
+func _sync_witness_bias(bias: int) -> void:
+	GameState.witness_bias = bias
+	witness_slider.set_block_signals(true)
+	witness_slider.value = bias
+	witness_slider.set_block_signals(false)
+	witness_value.text = "%d%%" % bias
+	witness_slider.editable = GameState.is_host
+
 func _select_role(role: String) -> void:
 	if GameState.role == role:
 		GameState.role = ""
@@ -94,6 +110,7 @@ func _restore_from_state() -> void:
 		player_list.add_item("%s [%s]" % [uname, role])
 		roles[role] = true
 	char_bar.update_from_players(_players_array_from_state())
+	_sync_witness_bias(GameState.witness_bias)
 	start_btn.visible = GameState.is_host
 	start_btn.disabled = not (roles.has("JUDGE") and roles.has("PLAINTIFF") and roles.has("DEFENDANT"))
 	for btn_data in [["JUDGE", judge_btn], ["PLAINTIFF", plaintiff_btn], ["DEFENDANT", defendant_btn]]:
@@ -130,6 +147,8 @@ func _handle_player_list(p: Dictionary) -> void:
 	voice_toggle.button_pressed = p.get("settings", {}).get("voice_chat_enabled", false)
 	voice_toggle.set_block_signals(false)
 	voice_toggle.disabled = not GameState.is_host
+
+	_sync_witness_bias(int(p.get("settings", {}).get("witness_bias", 50)))
 
 	for btn_data in [["JUDGE", judge_btn], ["PLAINTIFF", plaintiff_btn], ["DEFENDANT", defendant_btn]]:
 		var role: String = btn_data[0]

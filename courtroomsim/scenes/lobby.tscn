@@ -87,6 +87,27 @@ text = "DEFENDANT"
 layout_mode = 2
 text = "Voice Chat"
 
+[node name="WitnessBiasRow" type="HBoxContainer" parent="MarginContainer/VBoxContainer" unique_id=1945070400]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="WitnessBiasLabel" type="Label" parent="MarginContainer/VBoxContainer/WitnessBiasRow" unique_id=1945070401]
+layout_mode = 2
+text = "Witness bias"
+
+[node name="WitnessBiasSlider" type="HSlider" parent="MarginContainer/VBoxContainer/WitnessBiasRow" unique_id=1945070402]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+min_value = 0.0
+max_value = 100.0
+step = 1.0
+value = 50.0
+
+[node name="WitnessBiasValue" type="Label" parent="MarginContainer/VBoxContainer/WitnessBiasRow" unique_id=1945070403]
+layout_mode = 2
+text = "50%"
+
 [node name="StartBtn" type="Button" parent="MarginContainer/VBoxContainer" unique_id=2017787783]
 layout_mode = 2
 text = "START GAME"

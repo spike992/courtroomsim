@@ -1,9 +1,10 @@
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 import uuid
+import random
 
 from rooms import get_or_create_room
 from models import Player
-from cases import get_random_case, get_case, case_view_for_role
+from cases import get_random_case, get_case, case_view_for_role, get_witness
 
 
 app = FastAPI()
@@ -32,7 +33,8 @@ async def broadcast_player_list(room):
                 "players": players,
                 "host_id": room.host_id,
                 "settings": {
-                    "voice_chat_enabled": room.voice_chat_enabled
+                    "voice_chat_enabled": room.voice_chat_enabled,
+                    "witness_bias": room.witness_bias
                 }
             }
         })
@@ -57,6 +59,17 @@ async def remove_player_from_room(client_id: str):
     if room.host_id == client_id:
         room.host_id = next(iter(room.players.keys()), None)
     del CLIENT_ROOMS[client_id]
+
+
+async def broadcast(room, msg_type: str, payload: dict):
+    for p in room.players.values():
+        await p.ws.send_json({"type": msg_type, "payload": payload})
+
+
+async def dismiss_active_witness(room, role: str):
+    """If `role` has a witness on the stand, walk them off for everyone."""
+    if role in room.witnesses_called:
+        await broadcast(room, "WITNESS_DISMISSED", {"role": role})
 
 
 def username_exists(room, username: str) -> bool:
@@ -200,6 +213,28 @@ async def ws_endpoint(ws: WebSocket):
                 await broadcast_player_list(room)
 
             #-----------------------------
+            # SET WITNESS BIAS
+            #-----------------------------
+            if mtype == "SET_WITNESS_BIAS":
+                if client_id not in CLIENT_ROOMS:
+                    continue
+
+                room_code = CLIENT_ROOMS[client_id]
+                room = get_or_create_room(room_code)
+
+                if room.host_id != client_id:
+                    await ws.send_json({"type": "ERROR", "payload": {"reason": "NOT_HOST"}})
+                    continue
+
+                try:
+                    value = int(payload.get("value", 50))
+                except (TypeError, ValueError):
+                    value = 50
+                room.witness_bias = max(0, min(100, value))
+
+                await broadcast_player_list(room)
+
+            #-----------------------------
             # START GAME
             #-----------------------------
             if mtype == "START_GAME":
@@ -231,6 +266,9 @@ async def ws_endpoint(ws: WebSocket):
 
                 room.phase = "OPENING"
                 room.openings = {}
+                room.witness_turn = None
+                room.witnesses_called = {}
+                room.witness_questions_asked = {}
 
                 # pošlji vsakemu njegovo ROLE_ASSIGN (to sproži role reveal)
                 for p in room.players.values():
@@ -471,9 +509,27 @@ async def ws_endpoint(ws: WebSocket):
                     })
                     continue
 
+                # WITNESS is a multi-turn phase: prosecutor questions, then
+                # defendant, then we move on. Handle it explicitly.
+                if room.phase == "WITNESS":
+                    if room.witness_turn == "PLAINTIFF":
+                        await dismiss_active_witness(room, "PLAINTIFF")
+                        room.witness_turn = "DEFENDANT"
+                        print(f"[WITNESS] Room {room.room_id} -> DEFENDANT's turn")
+                        await broadcast(room, "WITNESS_TURN", {"turn": "DEFENDANT"})
+                        continue
+                    else:
+                        # DEFENDANT (or unset) turn finished -> on to DEBATE
+                        await dismiss_active_witness(room, "DEFENDANT")
+                        room.witness_turn = None
+                        room.phase = "DEBATE"
+                        print(f"[PHASE] Room {room.room_id} -> DEBATE")
+                        await broadcast(room, "PHASE_CHANGE", {"phase": "DEBATE"})
+                        continue
+
                 next_phase = {
                     "OPENING": "EVIDENCE",
-                    "EVIDENCE": "DEBATE",
+                    "EVIDENCE": "WITNESS",
                     "DEBATE": "VERDICT",
                 }.get(room.phase)
 
@@ -483,11 +539,122 @@ async def ws_endpoint(ws: WebSocket):
                 room.phase = next_phase
                 print(f"[PHASE] Room {room.room_id} -> {next_phase}")
 
-                for p in room.players.values():
-                    await p.ws.send_json({
-                        "type": "PHASE_CHANGE",
-                        "payload": {"phase": next_phase}
-                    })
+                await broadcast(room, "PHASE_CHANGE", {"phase": next_phase})
+
+                # entering the witness phase: prosecutor calls first
+                if next_phase == "WITNESS":
+                    room.witness_turn = "PLAINTIFF"
+                    room.witnesses_called = {}
+                    room.witness_questions_asked = {}
+                    await broadcast(room, "WITNESS_TURN", {"turn": "PLAINTIFF"})
+
+            #-----------------------------
+            # CALL WITNESS
+            #-----------------------------
+            if mtype == "CALL_WITNESS":
+                if client_id not in CLIENT_ROOMS:
+                    continue
+
+                room_code = CLIENT_ROOMS[client_id]
+                room = get_or_create_room(room_code)
+
+                if room.phase != "WITNESS":
+                    await ws.send_json({"type": "ERROR", "payload": {"reason": "WRONG_PHASE"}})
+                    continue
+
+                player = room.players[client_id]
+                role = player.role
+
+                if role != room.witness_turn:
+                    await ws.send_json({"type": "ERROR", "payload": {"reason": "NOT_YOUR_TURN"}})
+                    continue
+
+                if role in room.witnesses_called:
+                    await ws.send_json({"type": "ERROR", "payload": {"reason": "WITNESS_ALREADY_CALLED"}})
+                    continue
+
+                witness_id = payload.get("witness_id")
+                case = get_case(room.case_id)
+                witness = get_witness(case, role, witness_id)
+                if witness is None:
+                    await ws.send_json({"type": "ERROR", "payload": {"reason": "UNKNOWN_WITNESS"}})
+                    continue
+
+                room.witnesses_called[role] = witness_id
+                room.witness_questions_asked[role] = []
+                print(f"[WITNESS] {player.username} ({role}) called {witness['name']}")
+
+                await broadcast(room, "WITNESS_CALLED", {
+                    "role": role,
+                    "witness_id": witness_id,
+                    "name": witness["name"],
+                    "questions": [{"id": q["id"], "text": q["text"]} for q in witness["questions"]],
+                })
+
+            #-----------------------------
+            # ASK WITNESS
+            #-----------------------------
+            if mtype == "ASK_WITNESS":
+                if client_id not in CLIENT_ROOMS:
+                    continue
+
+                room_code = CLIENT_ROOMS[client_id]
+                room = get_or_create_room(room_code)
+
+                if room.phase != "WITNESS":
+                    await ws.send_json({"type": "ERROR", "payload": {"reason": "WRONG_PHASE"}})
+                    continue
+
+                player = room.players[client_id]
+                role = player.role
+
+                if role != room.witness_turn:
+                    await ws.send_json({"type": "ERROR", "payload": {"reason": "NOT_YOUR_TURN"}})
+                    continue
+
+                witness_id = room.witnesses_called.get(role)
+                if witness_id is None:
+                    await ws.send_json({"type": "ERROR", "payload": {"reason": "NO_WITNESS_CALLED"}})
+                    continue
+
+                asked = room.witness_questions_asked.setdefault(role, [])
+                if len(asked) >= 3:
+                    await ws.send_json({"type": "ERROR", "payload": {"reason": "NO_QUESTIONS_LEFT"}})
+                    continue
+
+                question_id = payload.get("question_id")
+                if question_id in asked:
+                    await ws.send_json({"type": "ERROR", "payload": {"reason": "QUESTION_ALREADY_ASKED"}})
+                    continue
+
+                case = get_case(room.case_id)
+                witness = get_witness(case, role, witness_id)
+                question = next((q for q in witness["questions"] if q["id"] == question_id), None)
+                if question is None:
+                    await ws.send_json({"type": "ERROR", "payload": {"reason": "UNKNOWN_QUESTION"}})
+                    continue
+
+                asked.append(question_id)
+
+                # roll the witness stance: pro helps the caller, anti hurts them
+                stance = "PRO" if random.random() * 100 < room.witness_bias else "ANTI"
+                response_text = question["pro"] if stance == "PRO" else question["anti"]
+                remaining = 3 - len(asked)
+                print(f"[WITNESS] {role} asked {question_id} -> {stance} (bias {room.witness_bias})")
+
+                await broadcast(room, "WITNESS_RESPONSE", {
+                    "role": role,
+                    "witness_id": witness_id,
+                    "witness_name": witness["name"],
+                    "question_id": question_id,
+                    "question_text": question["text"],
+                    "response_text": response_text,
+                    "stance": stance,
+                    "remaining": remaining,
+                })
+
+                if remaining == 0:
+                    await broadcast(room, "WITNESS_DISMISSED", {"role": role})
 
 
     # -----------------------------
