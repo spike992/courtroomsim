@@ -6,7 +6,7 @@ import random
 
 Truth = Literal["GUILTY", "NOT_GUILTY"]
 RoleName = Literal["JUDGE", "PLAINTIFF", "DEFENDANT"]
-
+ 
 @dataclass(frozen=True)
 class CasePack:
     case_id: str

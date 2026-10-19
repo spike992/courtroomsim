@@ -33,6 +33,9 @@ const STANCE_COLOR := {
 	"PRO": "22c55e", "ANTI": "ef4444"
 }
 
+# true once the active side has called its (one) witness for the current turn
+var _called_this_turn: bool = false
+
 func _ready() -> void:
 	_load_background()
 	judge_panel.setup("JUDGE",     GameState.players_by_role.get("JUDGE", "—"))
@@ -74,6 +77,7 @@ func _set_phase(phase: String) -> void:
 	verdict_area.visible  = false
 	submit_btn.disabled   = false
 	input.editable        = true
+	input.text            = ""
 	witness_area.visible  = false
 	advance_btn.text      = "Advance Phase →"
 
@@ -89,6 +93,8 @@ func _set_phase(phase: String) -> void:
 			advance_btn.visible = is_judge
 			advance_btn.text    = "Next →"
 			witness_area.visible = true
+			_called_this_turn   = false
+			witness_stand.visible = false
 			_refresh_witness_ui()
 		"DEBATE":
 			input_area.visible    = true
@@ -145,7 +151,11 @@ func _on_message(msg: Dictionary) -> void:
 		"WITNESS_TURN":
 			GameState.witness_turn = p.get("turn", "")
 			witness_stand.visible = false
+			_called_this_turn = false
 			_clear_children(question_buttons)
+			# the judge advanced the turn (no PHASE_CHANGE fires), so re-arm the button
+			if GameState.role == "JUDGE":
+				advance_btn.disabled = false
 			_refresh_witness_ui()
 		"WITNESS_CALLED":
 			_on_witness_called(p)
@@ -167,9 +177,8 @@ func _refresh_witness_ui() -> void:
 	var side: String = ROLE_TITLE.get(turn, turn)
 
 	var my_turn := GameState.role == turn
-	var already_called := witness_stand.visible
 
-	if my_turn and not already_called:
+	if my_turn and not _called_this_turn:
 		witness_status.text = "You may call one witness to the stand:"
 		for w in GameState.my_witnesses:
 			var btn := Button.new()
@@ -178,8 +187,10 @@ func _refresh_witness_ui() -> void:
 			var wid: String = str(w.get("id", ""))
 			btn.pressed.connect(func(): _call_witness(wid))
 			call_buttons.add_child(btn)
-	elif my_turn and already_called:
+	elif my_turn and witness_stand.visible:
 		witness_status.text = "Your witness is on the stand — ask your questions."
+	elif my_turn:
+		witness_status.text = "You're done with your witness. Waiting for the judge to continue..."
 	else:
 		witness_status.text = "%s is calling a witness..." % side
 
@@ -193,6 +204,8 @@ func _on_witness_called(p: Dictionary) -> void:
 	var role: String = p.get("role", "")
 	witness_stand.visible = true
 	witness_name.text = wname
+	if GameState.role == role:
+		_called_this_turn = true
 	var side: String = ROLE_TITLE.get(role, role)
 	_append_log("", "COURT", "%s calls %s to the stand." % [side, wname])
 
