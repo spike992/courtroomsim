@@ -3,7 +3,7 @@ extends Control
 @onready var background: TextureRect         = $Background
 @onready var judge_panel: CharacterPanel    = $JudgePanel
 @onready var defendant_panel: CharacterPanel = $DefendantPanel
-@onready var plaintiff_panel: CharacterPanel = $PlaintiffPanel
+@onready var prosecutor_panel: CharacterPanel = $ProsecutorPanel
 @onready var left_panel: PanelContainer     = $LeftPanel
 @onready var phase_label: Label             = $LeftPanel/VBox/PhaseLabel
 @onready var chat_log: RichTextLabel        = $LeftPanel/VBox/ChatLog
@@ -24,10 +24,10 @@ extends Control
 @onready var question_buttons: VBoxContainer  = $WitnessArea/QuestionButtons
 
 const ROLE_COLOR := {
-	"JUDGE": "3b82f6", "PLAINTIFF": "ef4444", "DEFENDANT": "22c55e"
+	"JUDGE": "3b82f6", "PROSECUTOR": "ef4444", "DEFENDANT": "22c55e"
 }
 const ROLE_TITLE := {
-	"PLAINTIFF": "Prosecution", "DEFENDANT": "Defense"
+	"PROSECUTOR": "Prosecution", "DEFENDANT": "Defense"
 }
 const STANCE_COLOR := {
 	"PRO": "22c55e", "ANTI": "ef4444"
@@ -40,7 +40,7 @@ func _ready() -> void:
 	_load_background()
 	judge_panel.setup("JUDGE",     GameState.players_by_role.get("JUDGE", "—"))
 	defendant_panel.setup("DEFENDANT", GameState.players_by_role.get("DEFENDANT", "—"))
-	plaintiff_panel.setup("PLAINTIFF", GameState.players_by_role.get("PLAINTIFF", "—"))
+	prosecutor_panel.setup("PROSECUTOR", GameState.players_by_role.get("PROSECUTOR", "—"))
 
 	_style_panel(left_panel)
 
@@ -261,7 +261,7 @@ func _append_log(role: String, username: String, text: String) -> void:
 func _pulse(role: String) -> void:
 	match role:
 		"JUDGE":     judge_panel.pulse()
-		"PLAINTIFF": plaintiff_panel.pulse()
+		"PROSECUTOR": prosecutor_panel.pulse()
 		"DEFENDANT": defendant_panel.pulse()
 
 func _load_background() -> void:

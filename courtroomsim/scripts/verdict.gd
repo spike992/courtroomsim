@@ -8,7 +8,7 @@ extends Control
 @onready var status_label: Label = $MarginContainer/VBoxContainer/StatusLabel
 
 const ROLE_COLOR := {
-	"JUDGE": "3b82f6", "PLAINTIFF": "ef4444", "DEFENDANT": "22c55e"
+	"JUDGE": "3b82f6", "PROSECUTOR": "ef4444", "DEFENDANT": "22c55e"
 }
 
 func _ready() -> void:

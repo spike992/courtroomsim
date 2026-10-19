@@ -75,9 +75,9 @@ layout_mode = 2
 layout_mode = 2
 text = "JUDGE"
 
-[node name="PlaintiffBtn" type="Button" parent="MarginContainer/VBoxContainer/RoleButtons" unique_id=1279358867]
+[node name="ProsecutorBtn" type="Button" parent="MarginContainer/VBoxContainer/RoleButtons" unique_id=1279358867]
 layout_mode = 2
-text = "PLAINTIFF"
+text = "PROSECUTOR"
 
 [node name="DefendantBtn" type="Button" parent="MarginContainer/VBoxContainer/RoleButtons" unique_id=301033302]
 layout_mode = 2

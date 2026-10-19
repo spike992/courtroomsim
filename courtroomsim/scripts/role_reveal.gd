@@ -5,12 +5,12 @@ extends Control
 
 const ROLE_TEXT := {
 	"JUDGE":     "YOU ARE THE JUDGE",
-	"PLAINTIFF": "YOU ARE THE PLAINTIFF",
+	"PROSECUTOR": "YOU ARE THE PROSECUTOR",
 	"DEFENDANT": "YOU ARE THE DEFENDANT",
 }
 const ROLE_COLOR := {
 	"JUDGE":     Color(0.23, 0.51, 0.96),
-	"PLAINTIFF": Color(0.94, 0.27, 0.27),
+	"PROSECUTOR": Color(0.94, 0.27, 0.27),
 	"DEFENDANT": Color(0.13, 0.77, 0.33),
 }
 

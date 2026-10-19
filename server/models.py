@@ -5,7 +5,7 @@ import uuid
 
 class Role(str, Enum):
     JUDGE = "JUDGE"
-    PLAINTIFF = "PLAINTIFF"
+    PROSECUTOR = "PROSECUTOR"
     DEFENDANT = "DEFENDANT"
 
 class Phase(str, Enum):
@@ -39,6 +39,6 @@ class GameRoom:
 
     # witness system
     witness_bias: int = 50                                    # 0-100 % chance a witness answers "pro" the caller
-    witness_turn: Optional[str] = None                        # "PLAINTIFF" / "DEFENDANT" / None
+    witness_turn: Optional[str] = None                        # "PROSECUTOR" / "DEFENDANT" / None
     witnesses_called: Dict[str, str] = field(default_factory=dict)          # role -> witness_id
     witness_questions_asked: Dict[str, list] = field(default_factory=dict)  # role -> [question_id, ...]

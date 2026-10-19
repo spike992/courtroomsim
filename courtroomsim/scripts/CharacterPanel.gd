@@ -8,7 +8,7 @@ extends PanelContainer
 
 const ROLE_COLOR := {
 	"JUDGE":     Color("#3b82f6"),
-	"PLAINTIFF": Color("#ef4444"),
+	"PROSECUTOR": Color("#ef4444"),
 	"DEFENDANT": Color("#22c55e"),
 }
 

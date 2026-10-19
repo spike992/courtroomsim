@@ -5,7 +5,7 @@ from typing import Dict, List, Literal, Optional
 import random
 
 Truth = Literal["GUILTY", "NOT_GUILTY"]
-RoleName = Literal["JUDGE", "PLAINTIFF", "DEFENDANT"]
+RoleName = Literal["JUDGE", "PROSECUTOR", "DEFENDANT"]
  
 @dataclass(frozen=True)
 class CasePack:
@@ -15,7 +15,7 @@ class CasePack:
     truth_explanation: str
 
     public_summary: Dict
-    plaintiff_private: Dict
+    prosecutor_private: Dict
     defendant_private: Dict
 
     evidence_cards: List[Dict]
@@ -80,9 +80,9 @@ CASES: List[CasePack] = [
         },
 
         # -------------------------
-        # PLAINTIFF VIEW (PRIVATE)
+        # PROSECUTOR VIEW (PRIVATE)
         # -------------------------
-        plaintiff_private={
+        prosecutor_private={
             "narrative": (
                 "Dean V. had clear motive, opportunity, and his alibi is barely functional. "
                 "The CCTV gap places him unaccounted for during the exact window of death. "
@@ -154,7 +154,7 @@ CASES: List[CasePack] = [
                     "and re-entering at 21:41 - a gap of 23 minutes. "
                     "The Anvil bar is an 11-minute walk from the gate."
                 ),
-                "lean_plaintiff": True,
+                "lean_prosecutor": True,
                 "notes": "Leaves at most 1 minute at the bar if the alibi is true. Strong timeline pressure."
             },
             {
@@ -164,7 +164,7 @@ CASES: List[CasePack] = [
                     "At 20:55, Dean V. sent Marcus K. the message: 'We're settling this tonight.' "
                     "Marcus did not reply."
                 ),
-                "lean_plaintiff": True,
+                "lean_prosecutor": True,
                 "notes": "Prosecution frames as a threat. Defense frames as a reference to agreeing on a debt repayment."
             },
             {
@@ -174,7 +174,7 @@ CASES: List[CasePack] = [
                     "Dean V.'s NordSteel employee ID badge was recovered 2 meters from the victim's body. "
                     "The badge clip shows signs of wear."
                 ),
-                "lean_plaintiff": True,
+                "lean_prosecutor": True,
                 "notes": "Most physically damning evidence. Defense will argue it fell during an earlier smoke break on the lot."
             },
             {
@@ -184,7 +184,7 @@ CASES: List[CasePack] = [
                     "On-duty security guard Gary M. states he heard raised voices near Warehouse B around 21:25. "
                     "He described one voice as 'similar to Dean's' but admitted it was dark and he was approximately 40 meters away."
                 ),
-                "lean_plaintiff": True,
+                "lean_prosecutor": True,
                 "notes": "Unreliable on specifics but places a confrontation in the right location and time window."
             },
             {
@@ -194,7 +194,7 @@ CASES: List[CasePack] = [
                     "Trace analysis found rust and industrial oil residue on the right sleeve of Dean V.'s jacket, "
                     "chemically consistent with the storage environment near Warehouse B."
                 ),
-                "lean_plaintiff": True,
+                "lean_prosecutor": True,
                 "notes": "Defense can argue he works near that area daily. Prosecution can argue concentration of traces."
             },
             {
@@ -204,7 +204,7 @@ CASES: List[CasePack] = [
                     "The victim's phone was found shattered 4 meters from the body. "
                     "Last outgoing call attempt was at 21:22 - call failed to connect."
                 ),
-                "lean_plaintiff": True,
+                "lean_prosecutor": True,
                 "notes": "Suggests victim tried to call for help or contact someone. Call logs may reveal more."
             },
             {
@@ -214,7 +214,7 @@ CASES: List[CasePack] = [
                     "Bartender Lisa D. states she 'thinks' she served a Pilsner to a man matching Dean's general description "
                     "sometime between 21:15 and 21:40, but cannot confirm the exact time, the face, or the name."
                 ),
-                "lean_plaintiff": False,
+                "lean_prosecutor": False,
                 "notes": "Vague enough to be near-useless but not dismissible. Defense's only alibi support."
             },
             {
@@ -225,7 +225,7 @@ CASES: List[CasePack] = [
                     "two days before the murder, alleging falsified overtime records. "
                     "A coworker reports a loud argument between Ray and Marcus at 18:30 the same evening."
                 ),
-                "lean_plaintiff": False,
+                "lean_prosecutor": False,
                 "notes": "Gives the defense an alternate suspect with a documented motive. Does not confirm Ray's guilt."
             },
             {
@@ -235,7 +235,7 @@ CASES: List[CasePack] = [
                     "Internal CCTV confirms Ray T. (shift supervisor) was inside the main building continuously "
                     "from 21:05 until at least 21:50, with no gap in coverage."
                 ),
-                "lean_plaintiff": True,
+                "lean_prosecutor": True,
                 "notes": "Eliminates the alternate suspect. If the defense has been building the Ray T. theory, this collapses it."
             },
             {
@@ -246,7 +246,7 @@ CASES: List[CasePack] = [
                     "in August, with a written agreement to repay by October 31st - two weeks before the murder. "
                     "No repayment was ever made."
                 ),
-                "lean_plaintiff": True,
+                "lean_prosecutor": True,
                 "notes": "Establishes concrete motive and that the debt dispute was real and documented."
             }
         ],
@@ -273,7 +273,7 @@ CASES: List[CasePack] = [
         # anti = answer that HURTS the side that called the witness
         # -------------------------
         witnesses={
-            "PLAINTIFF": [
+            "PROSECUTOR": [
                 {
                     "id": "W_P1",
                     "name": "Gary M. - Security Guard",
@@ -428,6 +428,663 @@ CASES: List[CasePack] = [
                 },
             ],
         },
+    ),
+
+    # =============================================================
+    # CASE 2 — The Meridian Gallery Theft   (truth: NOT_GUILTY)
+    # =============================================================
+    CasePack(
+        case_id="THEFT_002_MERIDIAN",
+        title="The Meridian Gallery Theft",
+        truth="NOT_GUILTY",
+        truth_explanation=(
+            "Elena R. did not take the painting. The curator, Victor Hale, disabled the alarm "
+            "himself and removed 'The Blue Hour' during the gala to collect the inflated insurance "
+            "payout - the gallery was months behind on rent and the piece had been quietly re-insured "
+            "at triple its value six weeks earlier. Elena left genuinely ill with a migraine; her "
+            "keycard was cloned. The loading-dock glove and the disarmed alarm point to inside access, "
+            "but Victor was the only person issued the new alarm code installed that week."
+        ),
+
+        public_summary={
+            "charge": "Grand theft of a high-value artwork",
+            "location": "Meridian Gallery, main hall, during the spring donors' gala",
+            "date": "Saturday, March 2nd",
+            "time_window": "Alarm offline 20:41 - 21:16; theft discovered 21:20",
+            "victim": {
+                "name": "Meridian Gallery",
+                "item": "'The Blue Hour', oil on canvas, insured at $480,000",
+                "note": "A privately owned gallery hosting its annual donors' gala"
+            },
+            "defendant": {
+                "name": "Elena R.",
+                "age": 28,
+                "occupation": "Gallery assistant, employed 2 years",
+                "relationship_to_gallery": "Held floor keys; on the roster the night of the gala"
+            },
+            "timeline": [
+                "19:30 - Gala opens; roughly 60 donors and staff present.",
+                "20:35 - Elena clocks out early, telling the front desk she has a migraine.",
+                "20:41 - Alarm system is disarmed using Elena's keycard credentials.",
+                "21:00 - A donor notices a figure near the main-hall partition.",
+                "21:16 - Alarm log shows the system re-armed.",
+                "21:20 - Staff discover 'The Blue Hour' missing from its frame during a toast.",
+                "21:40 - Police arrive; rear loading door found unlocked, no forced entry."
+            ],
+            "physical_scene": [
+                "Empty frame left hanging on the wall, cleanly removed.",
+                "A single black glove (size M) dropped by the loading dock.",
+                "Rear loading door unlocked; no sign of a break-in anywhere.",
+                "No painting recovered from any staff member or vehicle that night."
+            ],
+            "known_witnesses": [
+                "Front-desk guard (logged staff in and out).",
+                "A gala donor (saw a figure near the hall).",
+                "The taxi driver who took Elena home."
+            ],
+        },
+
+        prosecutor_private={
+            "narrative": (
+                "Elena had the keys, the layout, and she left minutes before the alarm went dark - "
+                "using her own credentials. She is overdrawn at the bank. Access plus opportunity plus "
+                "a convenient 'migraine' at exactly the right moment. Keep the court on the keycard log; "
+                "it is the spine of your case."
+            ),
+            "key_attacks": [
+                "The timing: she clocks out at 20:35 and her card disarms the alarm at 20:41. Six minutes. Make her account for every one of them.",
+                "The migraine is awfully convenient - no doctor, no proof, just her word that she had to leave right then.",
+                "She knew the building blind: where the painting hung, where the loading door was, how the alarm worked.",
+                "Her finances are underwater. Motive doesn't have to be greed - desperation will do."
+            ],
+            "evidence_strategy": "Open on E1 (keycard log), reinforce with E2 (glove) and E3 (early exit). Hold E7 (her debts) for motive near the end.",
+            "weaknesses_to_watch": [
+                "No painting was ever found on her - don't claim she walked out with it under her arm.",
+                "The alarm code was changed days before; if the defense proves she didn't have it, the keycard story weakens.",
+                "The donor's 'tall figure' doesn't match her height - steer away from eyewitness description."
+            ]
+        },
+
+        defendant_private={
+            "narrative": (
+                "You left with a blinding migraine, took a cab home, and found out about the theft the "
+                "next morning like everyone else. Your keycard must have been cloned - the whole system "
+                "was overhauled days earlier and only senior curators got the new code. You are being "
+                "set up because you are the easy answer: junior, in debt, gone early."
+            ),
+            "alibi": {
+                "claim": "Left at 20:35, took a taxi, home by roughly 21:05.",
+                "support": "A taxi app receipt shows the ride from the gallery to your neighborhood.",
+                "weakness": "The cab dropped you two blocks from your door; there's no camera on your building.",
+                "how_to_use": "Lean on the receipt's timestamps - you were across town while the alarm was down."
+            },
+            "alternate_suspect": {
+                "name": "Victor Hale, curator",
+                "motive": "The gallery is four months behind on rent, and he re-insured 'The Blue Hour' at triple its value six weeks ago.",
+                "hint": "Victor was the only name on the February 26th list that received the new alarm code.",
+                "weakness": "You can't put him in the hall - you can only show he had the means and the motive."
+            },
+            "strategy_hints": [
+                "Keycards get cloned - the gallery reported two copied cards just last year.",
+                "You never received the new alarm code; senior staff did. Make the prosecution prove you had it.",
+                "The glove isn't yours - demand a DNA match before they lean on it.",
+                "Burden of proof: they have a log and a hunch, not a painting and not a witness who saw you take it."
+            ]
+        },
+
+        evidence_cards=[
+            {
+                "id": "E1_KEYCARD_LOG",
+                "title": "Keycard Log - Alarm Disarm",
+                "public_text": "The alarm system was disarmed at 20:41 using Elena R.'s keycard credentials, and re-armed at 21:16.",
+                "lean_prosecutor": True,
+                "notes": "Spine of the prosecution case. Defense will argue the card was cloned."
+            },
+            {
+                "id": "E2_GLOVE",
+                "title": "Black Glove at Loading Dock",
+                "public_text": "A single black glove, size M, was found dropped beside the unlocked rear loading door.",
+                "lean_prosecutor": True,
+                "notes": "No DNA match has been confirmed. Suggestive, not conclusive."
+            },
+            {
+                "id": "E3_EARLY_EXIT",
+                "title": "Early Departure",
+                "public_text": "Elena clocked out at 20:35, six minutes before the alarm was disarmed, citing a migraine.",
+                "lean_prosecutor": True,
+                "notes": "Timing is damning on its face; the migraine is unverified."
+            },
+            {
+                "id": "E4_TAXI_RECEIPT",
+                "title": "Taxi App Receipt",
+                "public_text": "A ride-hailing receipt shows a trip starting outside the gallery at 20:38 and ending in Elena's neighborhood at 21:04.",
+                "lean_prosecutor": False,
+                "notes": "Supports the alibi, though the drop-off was two blocks from her home."
+            },
+            {
+                "id": "E5_INSURANCE_REVALUE",
+                "title": "Insurance Re-valuation",
+                "public_text": "'The Blue Hour' was re-insured at $480,000 six weeks before the gala, up from a prior value of $150,000.",
+                "lean_prosecutor": False,
+                "notes": "Points to a financial motive for the gallery itself, not the assistant."
+            },
+            {
+                "id": "E6_ALARM_CODE",
+                "title": "Alarm Code Change",
+                "public_text": "The alarm was re-coded on February 26th. The distribution list shows only senior curators received the new code; Elena is not on it.",
+                "lean_prosecutor": False,
+                "notes": "Undercuts the idea that Elena could have disarmed the system knowingly."
+            },
+            {
+                "id": "E7_FINANCES",
+                "title": "Bank Records",
+                "public_text": "Elena is overdrawn by several hundred dollars and has missed two small loan payments.",
+                "lean_prosecutor": True,
+                "notes": "Motive by desperation - but no large deposit ever appeared in her accounts."
+            },
+            {
+                "id": "E8_DONOR_SIGHTING",
+                "title": "Donor Sighting",
+                "public_text": "A donor reported seeing a 'tall figure in a dark coat' near the main hall around 21:00.",
+                "lean_prosecutor": False,
+                "notes": "Elena is 5'4\". The description doesn't fit her."
+            }
+        ],
+
+        questions_pool=[
+            "Why did you leave the gala so suddenly at 20:35?",
+            "Your keycard disarmed the alarm at 20:41 - six minutes after you say you left. Explain that.",
+            "Who else had access to the new alarm code installed that week?",
+            "Can anyone confirm you arrived home when you say you did?",
+            "Is the glove found at the loading dock yours?",
+            "Were you aware the painting had been re-insured for three times its value?",
+            "You're overdrawn at the bank - did money pressure play any part in this?",
+            "Why would the curator stage the theft of his own gallery's painting?"
+        ],
+
+        witnesses={
+            "PROSECUTOR": [
+                {
+                    "id": "W_P1",
+                    "name": "Dmitri K. - Front Desk Guard",
+                    "description": "Logged staff in and out of the gallery the night of the gala.",
+                    "questions": [
+                        {
+                            "id": "W_P1_Q1",
+                            "text": "Did Elena leave earlier than usual that night?",
+                            "pro": "Much earlier - practically ran out at twenty-five to nine and barely signed the book. Not like her at all.",
+                            "anti": "She left early, yes, but she looked genuinely ill - grey in the face. I even offered to call her a cab."
+                        },
+                        {
+                            "id": "W_P1_Q2",
+                            "text": "Who had access to the main hall during the gala?",
+                            "pro": "Only staff with floor keys, and Elena was the one assistant on the roster carrying hall keys that night.",
+                            "anti": "Half the senior staff came and went through the back all evening. It was chaos - I couldn't track everyone."
+                        },
+                        {
+                            "id": "W_P1_Q3",
+                            "text": "Whose credentials disarmed the alarm?",
+                            "pro": "Hers. The log is black and white - her card, 20:41. No ambiguity.",
+                            "anti": "Her card number, yes - but those cards get cloned. We had two reported copied just last year."
+                        },
+                    ],
+                },
+                {
+                    "id": "W_P2",
+                    "name": "Margot V. - Gala Donor",
+                    "description": "Stood near the main-hall entrance during the evening's toast.",
+                    "questions": [
+                        {
+                            "id": "W_P2_Q1",
+                            "text": "Did you see anyone near the painting before it went missing?",
+                            "pro": "A figure slipped behind the partition by 'The Blue Hour' just before nine, moving like they knew exactly where to go.",
+                            "anti": "I saw someone, but it was dim and I'd had two glasses of champagne. I couldn't tell you man or woman."
+                        },
+                        {
+                            "id": "W_P2_Q2",
+                            "text": "Can you describe the person you saw?",
+                            "pro": "Dark coat, quick on their feet - someone comfortable in that building.",
+                            "anti": "Tall - taller than me, and I'm five foot nine. That's the one thing I'd swear to, and it's not her."
+                        },
+                        {
+                            "id": "W_P2_Q3",
+                            "text": "Was Elena still at the gala when you saw this?",
+                            "pro": "I thought I'd seen her only minutes before, so yes, I believe she was.",
+                            "anti": "No - word had gone round she'd left sick by then. So it can't have been her, can it?"
+                        },
+                    ],
+                },
+                {
+                    "id": "W_P3",
+                    "name": "Priya N. - Insurance Assessor",
+                    "description": "Assessing the Meridian Gallery's claim on the stolen painting.",
+                    "questions": [
+                        {
+                            "id": "W_P3_Q1",
+                            "text": "Was this the work of someone with inside access?",
+                            "pro": "Without question. No forced entry, alarm disarmed with a valid card - an insider. Elena fits that profile.",
+                            "anti": "Inside access, yes - but that points to whoever held the new alarm code, and that was never a junior assistant."
+                        },
+                        {
+                            "id": "W_P3_Q2",
+                            "text": "Is there anything unusual about the gallery's policy?",
+                            "pro": "Nothing bearing on who took it - the policy terms are standard.",
+                            "anti": "The piece was re-insured at triple its value six weeks ago. That makes an assessor nervous about the owner, not the staff."
+                        },
+                        {
+                            "id": "W_P3_Q3",
+                            "text": "Does the evidence point to the defendant?",
+                            "pro": "Her card, her access, her early exit - it all lines up against her.",
+                            "anti": "It lines up a little too neatly. In my experience, when it's this tidy, someone wanted it to look like the assistant."
+                        },
+                    ],
+                },
+            ],
+            "DEFENDANT": [
+                {
+                    "id": "W_D1",
+                    "name": "Omar F. - Taxi Driver",
+                    "description": "Drove a fare from the gallery the night of the gala.",
+                    "questions": [
+                        {
+                            "id": "W_D1_Q1",
+                            "text": "Did you drive the defendant home that night?",
+                            "pro": "Picked her up outside the gallery at twenty to nine. She could barely keep her eyes open, poor thing.",
+                            "anti": "I drove someone from that address, but we take dozens of fares a night. I couldn't pick her face out of a crowd."
+                        },
+                        {
+                            "id": "W_D1_Q2",
+                            "text": "What time did you drop her off?",
+                            "pro": "Just after nine, near her flat - the app logs it. She was across town when that painting walked out.",
+                            "anti": "The app says the ride ended, but she asked to be let out two streets early. Where she went after, I couldn't say."
+                        },
+                        {
+                            "id": "W_D1_Q3",
+                            "text": "What state was she in?",
+                            "pro": "Genuinely sick - holding her head, asked me to switch the radio off. Nobody fakes that.",
+                            "anti": "Quiet. Tired, maybe. I honestly didn't think much of it either way."
+                        },
+                    ],
+                },
+                {
+                    "id": "W_D2",
+                    "name": "Claire M. - Coworker",
+                    "description": "Fellow gallery assistant who worked the gala.",
+                    "questions": [
+                        {
+                            "id": "W_D2_Q1",
+                            "text": "Did Elena have the new alarm code?",
+                            "pro": "No chance. Only the senior curators got it after the February overhaul - we assistants were shut out and we complained about it.",
+                            "anti": "I'm not certain. Codes have a way of getting passed around - maybe she picked it up somewhere."
+                        },
+                        {
+                            "id": "W_D2_Q2",
+                            "text": "How did Elena seem that evening?",
+                            "pro": "Wiped out all night - said her head was splitting, went home white as a sheet.",
+                            "anti": "Normal enough, I suppose. I was rushed off my feet - I didn't really watch her."
+                        },
+                        {
+                            "id": "W_D2_Q3",
+                            "text": "Do you know anyone with a reason to stage this?",
+                            "pro": "Victor's been panicking about the gallery's money for months. He re-insured half the collection in January.",
+                            "anti": "Everyone loved that painting. I can't imagine who'd want it gone - least of all the curator."
+                        },
+                    ],
+                },
+                {
+                    "id": "W_D3",
+                    "name": "Nadia S. - Elena's Flatmate",
+                    "description": "Shares a flat with the defendant.",
+                    "questions": [
+                        {
+                            "id": "W_D3_Q1",
+                            "text": "What time did Elena get home?",
+                            "pro": "Just after nine - I heard the door, she went straight to bed with a migraine and I made her tea.",
+                            "anti": "I was asleep by half eight. I honestly couldn't tell you when she came in."
+                        },
+                        {
+                            "id": "W_D3_Q2",
+                            "text": "Could money troubles have driven her to this?",
+                            "pro": "Never. She'd sooner skip meals than take what isn't hers - that's just who she is.",
+                            "anti": "She's been stressed about rent, I'll admit. We both have. Times are hard."
+                        },
+                        {
+                            "id": "W_D3_Q3",
+                            "text": "Did she say anything about the gala when she got home?",
+                            "pro": "Only that she felt awful and had to leave. She was shocked when the police came the next day.",
+                            "anti": "She didn't say much at all. Went straight to her room and shut the door."
+                        },
+                    ],
+                },
+            ],
+        },
+    ),
+
+    # =============================================================
+    # CASE 3 — The Kessler Dinner Poisoning   (truth: GUILTY)
+    # =============================================================
+    CasePack(
+        case_id="MURDER_003_KESSLER",
+        title="The Kessler Dinner Poisoning",
+        truth="GUILTY",
+        truth_explanation=(
+            "Daniel Kessler poisoned his business partner, Arthur Vance, slipping a lethal dose of a "
+            "digitalis-class cardiac drug into his wine at the dinner party. Daniel was three weeks from "
+            "being bought out of the firm they founded together; Arthur's death voided the buyout and "
+            "handed Daniel sole control under their partnership clause. He had access to the drug (his "
+            "mother's prescription, kept in the kitchen), personally poured and carried Arthur's glass, "
+            "and the deleted search history seals it. The ex-wife and the chef disliked Arthur, but "
+            "neither had access to both the drug and the glass."
+        ),
+
+        public_summary={
+            "charge": "Murder by poisoning",
+            "location": "The Kessler residence, a private dinner party in the dining room",
+            "date": "Friday, October 11th",
+            "time_window": "Wine poured ~20:15; victim collapsed 21:50",
+            "victim": {
+                "name": "Arthur Vance",
+                "age": 57,
+                "occupation": "Co-founder of the design firm Vance & Kessler",
+                "relationships": "A vicious recent divorce; mounting friction with his business partner"
+            },
+            "defendant": {
+                "name": "Daniel Kessler",
+                "age": 49,
+                "occupation": "Co-founder of Vance & Kessler; host of the dinner",
+                "relationship_to_victim": "Business partner of 25 years; weeks from being bought out"
+            },
+            "timeline": [
+                "19:30 - Six guests arrive for dinner at the Kessler home.",
+                "20:15 - Daniel pours the wine himself at the sideboard.",
+                "20:30 - Dinner is served.",
+                "21:30 - Arthur complains of nausea and a racing heart.",
+                "21:50 - Arthur collapses at the table.",
+                "22:25 - Paramedics pronounce Arthur dead at the scene.",
+                "Next day - Toxicology finds a fatal level of a digitalis-class drug."
+            ],
+            "physical_scene": [
+                "Arthur's wine glass shows heavy drug residue; other glasses had been cleared and washed.",
+                "A pill organizer belonging to Daniel's mother sits by the kitchen kettle.",
+                "No forced entry and no disturbance - a quiet dinner among acquaintances.",
+                "The victim had a known heart condition and took his own medication."
+            ],
+            "known_witnesses": [
+                "The chef who catered the dinner.",
+                "A dinner guest seated across from the victim.",
+                "Daniel's mother, whose prescription matched the poison."
+            ],
+        },
+
+        prosecutor_private={
+            "narrative": (
+                "Daniel faced being forced out and bought off in three weeks. Arthur's death flipped the "
+                "firm entirely to him. The drug was in his house, he poured every glass himself, and he "
+                "carried Arthur's over personally. Motive, means, and opportunity sit in one man's hands. "
+                "Build it in that order and don't let him hide behind 25 years of friendship."
+            ),
+            "key_attacks": [
+                "The buyout clause: in three weeks Daniel loses the company; Arthur dies and Daniel owns it outright. That's the motive.",
+                "The drug is his mother's prescription, kept in his kitchen where he cooks daily. He knew exactly where it was.",
+                "He poured and carried Arthur's glass himself - witnesses noticed because it was unusual.",
+                "Someone searched 'digitalis overdose' on the home computer days before and deleted it. Ask him who."
+            ],
+            "evidence_strategy": "Lead with E2 (buyout motive), then E3 (the drug), then E4 (he poured the glass). Finish on E5 (the search history).",
+            "weaknesses_to_watch": [
+                "Others disliked Arthur - don't pretend Daniel is the only person with a grudge.",
+                "The pills were accessible to every guest; concede that and pivot to who had motive.",
+                "No one saw him drop anything into the glass. Keep it circumstantial but airtight."
+            ]
+        },
+
+        defendant_private={
+            "narrative": (
+                "Arthur was your friend of 25 years. The business was strained, yes, but you'd have "
+                "walked away from the buyout wealthy, not ruined. Anyone at that table could have reached "
+                "the kitchen, and your mother's pills sat in plain sight by the kettle. Marion, his "
+                "ex-wife, loathed him and was fighting him over alimony - and she was seen near the kitchen."
+            ),
+            "alternate_suspect": {
+                "name": "Marion Vance, the ex-wife",
+                "motive": "A bitter divorce; Arthur was moving to cut her alimony.",
+                "hint": "She was seen stepping out toward the kitchen before dinner, and she had used the family computer on a past visit.",
+                "weakness": "You can't show she knew the pills were there or how much would be fatal."
+            },
+            "strategy_hints": [
+                "The pills sat in an open kitchen all evening - every guest and the chef passed through.",
+                "You poured wine for everyone, not just Arthur. Handling his glass proves nothing sinister.",
+                "The search was on a shared family computer that four people use, Marion included.",
+                "Arthur had a heart condition and medicated himself - a fatal dosing accident isn't impossible.",
+                "Twenty-five years of partnership. Reasonable doubt is on your side if you keep your composure."
+            ]
+        },
+
+        evidence_cards=[
+            {
+                "id": "E1_TOXICOLOGY",
+                "title": "Toxicology Report",
+                "public_text": "Arthur's blood and the residue in his wine glass contained a fatal level of a digitalis-class cardiac drug.",
+                "lean_prosecutor": True,
+                "notes": "Establishes that this was poisoning - but not, by itself, by whom."
+            },
+            {
+                "id": "E2_BUYOUT_CLAUSE",
+                "title": "Partnership Buyout Clause",
+                "public_text": "Daniel was to be bought out of the firm in three weeks. Arthur's death voided the buyout and returned full control to Daniel.",
+                "lean_prosecutor": True,
+                "notes": "The central motive - from pushed-out to sole owner overnight."
+            },
+            {
+                "id": "E3_THE_PILLS",
+                "title": "The Prescription",
+                "public_text": "The drug that killed Arthur matches the prescription of Daniel's mother, kept in a pill organizer in the kitchen.",
+                "lean_prosecutor": True,
+                "notes": "Means - though the kitchen was accessible to every guest."
+            },
+            {
+                "id": "E4_POURED_GLASSES",
+                "title": "Who Poured the Wine",
+                "public_text": "Several guests recall Daniel pouring the wine himself and carrying Arthur's glass to him personally.",
+                "lean_prosecutor": True,
+                "notes": "Opportunity - but he poured for the whole table, not only Arthur."
+            },
+            {
+                "id": "E5_SEARCH_HISTORY",
+                "title": "Deleted Search History",
+                "public_text": "The home computer shows deleted searches for 'digitalis overdose symptoms' dated days before the dinner.",
+                "lean_prosecutor": True,
+                "notes": "Damning in intent - but the computer is shared and authorship is unproven."
+            },
+            {
+                "id": "E6_SHARED_COMPUTER",
+                "title": "Shared Family Computer",
+                "public_text": "Four people use the home computer, including Arthur's ex-wife during past visits to the house.",
+                "lean_prosecutor": False,
+                "notes": "Muddies the search-history evidence considerably."
+            },
+            {
+                "id": "E7_CHEF_GRIEVANCE",
+                "title": "The Chef's Grievance",
+                "public_text": "The caterer, Louis P., was once dismissed from a restaurant venture Arthur backed.",
+                "lean_prosecutor": False,
+                "notes": "An alternate motive - but Louis had no access to the specific drug."
+            },
+            {
+                "id": "E8_EXWIFE_SIGHTING",
+                "title": "Ex-Wife Near the Kitchen",
+                "public_text": "Marion Vance was seen stepping out toward the kitchen in the period before dinner was served.",
+                "lean_prosecutor": False,
+                "notes": "Opportunity for an alternate suspect; no evidence she knew of the pills."
+            }
+        ],
+
+        questions_pool=[
+            "You poured the wine that evening - did you hand Arthur his glass personally?",
+            "The drug that killed Arthur was your mother's prescription. Who had access to it?",
+            "In three weeks you were to be bought out. How did Arthur's death change that for you?",
+            "Someone searched 'digitalis overdose' on your home computer. Was it you?",
+            "You've pointed at Marion - what makes you think she could have obtained this drug?",
+            "When Arthur first felt unwell at 21:30, what did you do?",
+            "If the wine came from one shared bottle, why did no other guest fall ill?",
+            "Twenty-five years as partners - why should the court believe you would harm him?"
+        ],
+
+        witnesses={
+            "PROSECUTOR": [
+                {
+                    "id": "W_P1",
+                    "name": "Louis P. - The Chef",
+                    "description": "Catered the dinner and moved in and out of the kitchen all evening.",
+                    "questions": [
+                        {
+                            "id": "W_P1_Q1",
+                            "text": "Who had access to the kitchen where the pills were kept?",
+                            "pro": "Daniel, mostly. He kept wandering in to 'check on things' - stood right by his mother's pill box more than once.",
+                            "anti": "Everyone, frankly. Guests drifted in for water, the ex-wife included. It was open-plan - no privacy at all."
+                        },
+                        {
+                            "id": "W_P1_Q2",
+                            "text": "Who poured and carried the wine?",
+                            "pro": "Daniel insisted on pouring every glass, and he carried Arthur's over himself. I noticed because it was unusual.",
+                            "anti": "I poured a couple myself when he was busy, and the glasses sat unattended on the sideboard for a good while."
+                        },
+                        {
+                            "id": "W_P1_Q3",
+                            "text": "Did you notice anything odd about Daniel that night?",
+                            "pro": "He was jumpy, kept watching Arthur. When Arthur got sick he didn't look surprised - he looked ready.",
+                            "anti": "He was a nervous host, that's all. Plenty of people are. I wouldn't read murder into a bit of fidgeting."
+                        },
+                    ],
+                },
+                {
+                    "id": "W_P2",
+                    "name": "Dr. Hannah R. - Toxicologist",
+                    "description": "Analyzed the blood and glass samples from the scene.",
+                    "questions": [
+                        {
+                            "id": "W_P2_Q1",
+                            "text": "What killed Arthur Vance?",
+                            "pro": "A massive dose of a digitalis-class drug - the very class of that prescription in the house. No accident.",
+                            "anti": "A cardiac glycoside, yes. But Arthur had a genuine heart condition and took medication - dosing errors do happen."
+                        },
+                        {
+                            "id": "W_P2_Q2",
+                            "text": "Could this have been accidental or self-administered?",
+                            "pro": "Not at this level - several times a therapeutic dose, all at once. Someone put it in that glass.",
+                            "anti": "I can't rule out that he took too much of his own medicine. The science tells me how he died, not who did it."
+                        },
+                        {
+                            "id": "W_P2_Q3",
+                            "text": "Was the drug in Arthur's glass specifically?",
+                            "pro": "Heavy residue in his glass and none in the others. It was meant for him alone.",
+                            "anti": "His was the only glass left to test - the rest had been cleared and washed. I've nothing to compare it to."
+                        },
+                    ],
+                },
+                {
+                    "id": "W_P3",
+                    "name": "Greg T. - Business Advisor",
+                    "description": "Handled the buyout negotiations for the firm.",
+                    "questions": [
+                        {
+                            "id": "W_P3_Q1",
+                            "text": "What was Daniel's position before Arthur died?",
+                            "pro": "Finished. Arthur had the votes to buy him out in three weeks - Daniel was about to lose everything he built.",
+                            "anti": "Under pressure, yes, but the terms were generous. He'd have walked away wealthy, not ruined."
+                        },
+                        {
+                            "id": "W_P3_Q2",
+                            "text": "What happened to control of the firm when Arthur died?",
+                            "pro": "It reverted entirely to Daniel - overnight, from pushed-out to sole owner. That's a motive worth a fortune.",
+                            "anti": "Control reverted to him, but so did the debts and the mess. Plenty of people inherit a company they'd rather not."
+                        },
+                        {
+                            "id": "W_P3_Q3",
+                            "text": "Did Daniel ever express hostility toward Arthur?",
+                            "pro": "Weeks before, he told me 'Arthur will get what's coming to him.' I never dreamed he meant this.",
+                            "anti": "They argued like any partners, but I never once heard a threat. Underneath it, they were friends."
+                        },
+                    ],
+                },
+            ],
+            "DEFENDANT": [
+                {
+                    "id": "W_D1",
+                    "name": "Eleanor K. - Daniel's Mother",
+                    "description": "Lives with Daniel; the matching prescription was hers.",
+                    "questions": [
+                        {
+                            "id": "W_D1_Q1",
+                            "text": "Who could get to your pills in the kitchen?",
+                            "pro": "Anyone at all - I leave them by the kettle. That ex-wife of Arthur's was poking about in there before dinner, I saw her.",
+                            "anti": "They sit in the kitchen where Daniel cooks every day. He knew exactly where they were, I'll grant you that."
+                        },
+                        {
+                            "id": "W_D1_Q2",
+                            "text": "What is your son's relationship with Arthur like?",
+                            "pro": "Like brothers for 25 years. Daniel wept when Arthur died - you can't fake a grief like that.",
+                            "anti": "They'd been tense this past month, over the business. I heard raised voices more than once."
+                        },
+                        {
+                            "id": "W_D1_Q3",
+                            "text": "Did the buyout worry Daniel?",
+                            "pro": "Not a bit - he kept saying he'd simply start again, that it was only money.",
+                            "anti": "He was worried sick. Couldn't sleep. That company was his whole life."
+                        },
+                    ],
+                },
+                {
+                    "id": "W_D2",
+                    "name": "Priya S. - Dinner Guest",
+                    "description": "Was seated across the table from the victim.",
+                    "questions": [
+                        {
+                            "id": "W_D2_Q1",
+                            "text": "Did you see who handled Arthur's glass?",
+                            "pro": "The glasses sat on the sideboard for ages - anyone passing could have touched them. Marion stood right there at one point.",
+                            "anti": "Daniel poured them, and now that I think of it, he carried Arthur's glass over to him himself."
+                        },
+                        {
+                            "id": "W_D2_Q2",
+                            "text": "Did anyone besides Daniel go into the kitchen?",
+                            "pro": "Marion did, twice, and the chef constantly. It was a revolving door all evening.",
+                            "anti": "Mostly just Daniel and the chef. The rest of us stayed at the table, really."
+                        },
+                        {
+                            "id": "W_D2_Q3",
+                            "text": "How did Daniel react when Arthur collapsed?",
+                            "pro": "Frantic - he started CPR, screaming for an ambulance. Genuine panic, no question.",
+                            "anti": "Strangely calm, I thought. He just stood there a moment before anyone moved."
+                        },
+                    ],
+                },
+                {
+                    "id": "W_D3",
+                    "name": "Tom H. - Family Friend",
+                    "description": "Knew both partners for decades.",
+                    "questions": [
+                        {
+                            "id": "W_D3_Q1",
+                            "text": "Did Daniel have reason to harm Arthur?",
+                            "pro": "None. They'd shaken hands on Daniel staying as a consultant after the buyout - he had nothing to gain.",
+                            "anti": "The business was tearing them apart. I won't pretend money wasn't coming between them."
+                        },
+                        {
+                            "id": "W_D3_Q2",
+                            "text": "Who else had a grievance with Arthur?",
+                            "pro": "Marion despised him - the divorce was vicious and he was cutting her alimony. Far more reason than Daniel ever had.",
+                            "anti": "Arthur rubbed people the wrong way, but a grievance isn't poison. I can't point a finger at anyone."
+                        },
+                        {
+                            "id": "W_D3_Q3",
+                            "text": "What about the search on the home computer?",
+                            "pro": "That old family computer? Everyone uses it, and Marion was on it last month. It proves nothing about Daniel.",
+                            "anti": "It's Daniel's house and Daniel's computer. That one I can't explain away for him."
+                        },
+                    ],
+                },
+            ],
+        },
     )
 ]
 
@@ -468,13 +1125,13 @@ def case_view_for_role(case_pack: CasePack, role: RoleName) -> Dict:
             "public_summary": case_pack.public_summary,
             "questions_pool": case_pack.questions_pool,
         }
-    if role == "PLAINTIFF":
+    if role == "PROSECUTOR":
         return {
             "case_id": case_pack.case_id,
             "title": case_pack.title,
             "public_summary": case_pack.public_summary,
-            "private": case_pack.plaintiff_private,
-            "witnesses": _strip_witnesses(case_pack.witnesses.get("PLAINTIFF", [])),
+            "private": case_pack.prosecutor_private,
+            "witnesses": _strip_witnesses(case_pack.witnesses.get("PROSECUTOR", [])),
         }
     if role == "DEFENDANT":
         return {

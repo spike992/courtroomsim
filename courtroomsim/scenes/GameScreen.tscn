@@ -49,7 +49,7 @@ offset_bottom = -2.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="PlaintiffPanel" parent="." unique_id=565872901 instance=ExtResource("2")]
+[node name="ProsecutorPanel" parent="." unique_id=565872901 instance=ExtResource("2")]
 layout_mode = 1
 anchors_preset = -1
 anchor_left = 0.78

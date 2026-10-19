@@ -9,10 +9,10 @@ extends Control
 @onready var advance_btn: Button = $MarginContainer/VBoxContainer/AdvanceBtn
 
 const ROLE_COLOR := {
-	"JUDGE": "3b82f6", "PLAINTIFF": "ef4444", "DEFENDANT": "22c55e"
+	"JUDGE": "3b82f6", "PROSECUTOR": "ef4444", "DEFENDANT": "22c55e"
 }
 const ROLE_HINT := {
-	"PLAINTIFF": "Present your evidence against the defendant.",
+	"PROSECUTOR": "Present your evidence against the defendant.",
 	"DEFENDANT": "Present your alibi and counter-evidence.",
 	"JUDGE": "Review the evidence. You cannot submit.",
 }

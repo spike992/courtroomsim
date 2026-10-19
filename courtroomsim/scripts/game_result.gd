@@ -6,7 +6,7 @@ extends Control
 @onready var back_btn: Button = $MarginContainer/VBoxContainer/BackBtn
 
 const ROLE_COLOR := {
-	"JUDGE": "3b82f6", "PLAINTIFF": "ef4444", "DEFENDANT": "22c55e"
+	"JUDGE": "3b82f6", "PROSECUTOR": "ef4444", "DEFENDANT": "22c55e"
 }
 
 func _ready() -> void:

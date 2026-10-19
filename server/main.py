@@ -257,7 +257,7 @@ async def ws_endpoint(ws: WebSocket):
 
                 # preveri role ready
                 roles = {p.role for p in room.players.values() if p.role}
-                if roles != {"JUDGE", "PLAINTIFF", "DEFENDANT"}:
+                if roles != {"JUDGE", "PROSECUTOR", "DEFENDANT"}:
                     await ws.send_json({
                         "type": "ERROR",
                         "payload": {"reason": "ROLES_NOT_READY"}
@@ -339,7 +339,7 @@ async def ws_endpoint(ws: WebSocket):
                     })
 
                 # notify when both sides have submitted — judge advances manually
-                all_roles = {"PLAINTIFF", "DEFENDANT"}
+                all_roles = {"PROSECUTOR", "DEFENDANT"}
                 if all_roles.issubset(room.openings.keys()):
                     print(f"[OPENING] All openings in for room {room.room_id}")
                     for p in room.players.values():
@@ -512,8 +512,8 @@ async def ws_endpoint(ws: WebSocket):
                 # WITNESS is a multi-turn phase: prosecutor questions, then
                 # defendant, then we move on. Handle it explicitly.
                 if room.phase == "WITNESS":
-                    if room.witness_turn == "PLAINTIFF":
-                        await dismiss_active_witness(room, "PLAINTIFF")
+                    if room.witness_turn == "PROSECUTOR":
+                        await dismiss_active_witness(room, "PROSECUTOR")
                         room.witness_turn = "DEFENDANT"
                         print(f"[WITNESS] Room {room.room_id} -> DEFENDANT's turn")
                         await broadcast(room, "WITNESS_TURN", {"turn": "DEFENDANT"})
@@ -543,10 +543,10 @@ async def ws_endpoint(ws: WebSocket):
 
                 # entering the witness phase: prosecutor calls first
                 if next_phase == "WITNESS":
-                    room.witness_turn = "PLAINTIFF"
+                    room.witness_turn = "PROSECUTOR"
                     room.witnesses_called = {}
                     room.witness_questions_asked = {}
-                    await broadcast(room, "WITNESS_TURN", {"turn": "PLAINTIFF"})
+                    await broadcast(room, "WITNESS_TURN", {"turn": "PROSECUTOR"})
 
             #-----------------------------
             # CALL WITNESS
