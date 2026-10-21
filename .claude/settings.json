@@ -10,7 +10,14 @@
       "Bash(python -m py_compile main.py cases.py models.py rooms.py)",
       "Bash(python \"C:/Users/gaspe/AppData/Local/Temp/claude/c--Users-gaspe-Desktop-courtroomsim-courtroomsim/d7ef50b1-af09-4e02-9104-f1c5b5dcec93/scratchpad/witness_fake.py\")",
       "Bash(\"/c/Users/gaspe/Desktop/Godot_v4.6.2-stable_win64.exe\" --headless --editor --quit-after 25 --path .)",
-      "Bash(python \"C:/Users/gaspe/AppData/Local/Temp/claude/c--Users-gaspe-Desktop-courtroomsim-courtroomsim/d7ef50b1-af09-4e02-9104-f1c5b5dcec93/scratchpad/play_cases.py\")"
+      "Bash(python \"C:/Users/gaspe/AppData/Local/Temp/claude/c--Users-gaspe-Desktop-courtroomsim-courtroomsim/d7ef50b1-af09-4e02-9104-f1c5b5dcec93/scratchpad/play_cases.py\")",
+      "Bash(git rm *)",
+      "Bash(echo \"untracked __pycache__ \\(exit $?\\)\")",
+      "Bash(\"/c/Users/gaspe/Desktop/Godot_v4.6.2-stable_win64.exe\" --headless --editor --quit-after 40 --path .)",
+      "Bash(timeout 6 \"/c/Users/gaspe/Desktop/Godot_v4.6.2-stable_win64.exe\" --headless --path .)",
+      "Bash(git restore *)",
+      "Bash(git commit -q -m ' *)",
+      "Bash(python -m py_compile main.py cases.py models.py rooms.py net.py lobby_handlers.py)"
     ]
   }
 }
