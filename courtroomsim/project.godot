@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="Courtroomsim"
-run/main_scene="uid://flhxe5edemjt"
+run/main_scene="res://scenes/Boot.tscn"
 config/features=PackedStringArray("4.6", "Forward Plus")
 config/icon="res://icon.svg"
 
@@ -20,6 +20,7 @@ config/icon="res://icon.svg"
 GameManager="*uid://ckf25wo3qk5o0"
 NetworkManager="*uid://dkad383leoo8w"
 GameState="*uid://cvjea4c2h6802"
+SceneRouter="*res://scripts/SceneRouter.gd"
 
 [physics]
 

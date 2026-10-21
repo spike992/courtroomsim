@@ -17,7 +17,7 @@ func _on_message(msg: Dictionary) -> void:
 
 		"ROLE_ASSIGN":
 			GameState.role = p.get("role", "")
-			get_tree().change_scene_to_file("res://scenes/RoleRevealScreen.tscn")
+			SceneRouter.goto("role_reveal")
 
 		"CASE_ASSIGNED":
 			GameState.case_payload = p
@@ -30,8 +30,8 @@ func _on_message(msg: Dictionary) -> void:
 			GameState.current_phase = phase
 			var current := get_tree().current_scene
 			if current == null or current.scene_file_path != "res://scenes/GameScreen.tscn":
-				get_tree().change_scene_to_file("res://scenes/GameScreen.tscn")
+				SceneRouter.goto("game")
 
 		"GAME_RESULT":
 			GameState.game_result = p
-			get_tree().change_scene_to_file("res://scenes/game_result.tscn")
+			SceneRouter.goto("verdict")

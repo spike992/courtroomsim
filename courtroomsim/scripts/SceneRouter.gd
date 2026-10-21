@@ -1,0 +1,60 @@
+extends Node
+## Global scene router with a fade-to-black transition.
+## All scene changes in the game should go through SceneRouter.goto(...)
+## instead of calling get_tree().change_scene_to_file() directly.
+
+# short name -> scene path, so callers can say goto("menu")
+const SCENES := {
+	"boot":        "res://scenes/Boot.tscn",
+	"menu":        "res://scenes/MainMenu.tscn",
+	"play":        "res://scenes/Play.tscn",
+	"lobby":       "res://scenes/lobby.tscn",
+	"role_reveal": "res://scenes/RoleRevealScreen.tscn",
+	"game":        "res://scenes/GameScreen.tscn",
+	"verdict":     "res://scenes/game_result.tscn",  # replaced by VerdictReveal.tscn in step 4
+	"settings":    "res://scenes/Settings.tscn",
+	"howto":       "res://scenes/HowToPlay.tscn",
+}
+
+var _layer: CanvasLayer
+var _fade: ColorRect
+var _busy := false
+
+func _ready() -> void:
+	# a top-most black overlay we tween the alpha of
+	_layer = CanvasLayer.new()
+	_layer.layer = 128
+	add_child(_layer)
+
+	_fade = ColorRect.new()
+	_fade.color = Color(0, 0, 0, 0)
+	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_layer.add_child(_fade)
+
+## Change to `scene` (a short name from SCENES, or a full res:// path),
+## fading out and back in. Returns the current scene path if busy/invalid.
+func goto(scene: String, fade := 0.25) -> void:
+	if _busy:
+		return
+	var path: String = SCENES.get(scene, scene)
+	if not ResourceLoader.exists(path):
+		push_error("SceneRouter: no such scene '%s' (%s)" % [scene, path])
+		return
+
+	_busy = true
+	_fade.mouse_filter = Control.MOUSE_FILTER_STOP
+
+	var tw := create_tween()
+	tw.tween_property(_fade, "color:a", 1.0, fade)
+	await tw.finished
+
+	get_tree().change_scene_to_file(path)
+	await get_tree().process_frame  # let the new scene build before fading in
+
+	var tw2 := create_tween()
+	tw2.tween_property(_fade, "color:a", 0.0, fade)
+	await tw2.finished
+
+	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_busy = false

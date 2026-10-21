@@ -40,6 +40,9 @@ func _process(_delta: float) -> void:
 			if data != null:
 				message_received.emit(data)
 
+func is_open() -> bool:
+	return socket.get_ready_state() == WebSocketPeer.STATE_OPEN
+
 func send(msg_type: String, payload: Dictionary = {}) -> void:
 	if socket.get_ready_state() == WebSocketPeer.STATE_OPEN:
 		socket.send_text(JSON.stringify({"type": msg_type, "payload": payload}))
