@@ -1,0 +1,81 @@
+"""Room lifecycle handlers: create / join / list. Kept out of main.py."""
+import rooms
+from models import Player
+from net import (
+    CLIENT_ROOMS,
+    send,
+    broadcast_player_list,
+    remove_player_from_room,
+    username_exists,
+)
+
+MAX_PLAYERS = 3
+
+
+async def handle_create_room(ws, client_id: str, payload: dict):
+    username = (payload.get("username") or "").strip()
+    if not username:
+        await send(ws, "ERROR", {"reason": "MISSING_USERNAME"})
+        return
+
+    name = (payload.get("name") or "").strip() or "Untitled Room"
+    password = payload.get("password") or ""
+    is_public = bool(payload.get("is_public", True))
+
+    # leave any previous room first
+    if client_id in CLIENT_ROOMS:
+        await remove_player_from_room(client_id)
+
+    room = rooms.create_room(name, password, is_public)
+    room.host_id = client_id
+    room.players[client_id] = Player(id=client_id, username=username, ws=ws)
+    CLIENT_ROOMS[client_id] = room.room_id
+    print(f"[CREATE] {username} created '{name}' ({room.room_id}) public={is_public} pw={bool(password)}")
+
+    await send(ws, "ROOM_CREATED", {"room_id": room.room_id, "name": room.name})
+    await send(ws, "ROOM_JOINED", {"room_id": room.room_id, "client_id": client_id})
+    await broadcast_player_list(room)
+
+
+async def handle_join_room(ws, client_id: str, payload: dict):
+    room_id = payload.get("room_id") or payload.get("room_code")
+    username = (payload.get("username") or "").strip()
+    password = payload.get("password") or ""
+
+    if not room_id or not username:
+        await send(ws, "ERROR", {"reason": "MISSING_ROOM_OR_USERNAME"})
+        return
+
+    room = rooms.get_room(room_id)
+    if room is None:
+        await send(ws, "ERROR", {"reason": "ROOM_NOT_FOUND"})
+        return
+    if room.room_status != "LOBBY":
+        await send(ws, "ERROR", {"reason": "ROOM_IN_GAME"})
+        return
+    if len(room.players) >= MAX_PLAYERS:
+        await send(ws, "ERROR", {"reason": "ROOM_FULL"})
+        return
+    if room.password and password != room.password:
+        await send(ws, "ERROR", {"reason": "WRONG_PASSWORD"})
+        return
+    if username_exists(room, username):
+        await send(ws, "ERROR", {"reason": "USERNAME_ALREADY_EXISTS"})
+        return
+
+    # switching rooms? drop the old one first
+    if client_id in CLIENT_ROOMS and CLIENT_ROOMS[client_id] != room_id:
+        await remove_player_from_room(client_id)
+
+    room.players[client_id] = Player(id=client_id, username=username, ws=ws)
+    CLIENT_ROOMS[client_id] = room_id
+    if room.host_id is None:
+        room.host_id = client_id
+    print(f"[JOIN] {username} joined '{room.name}' ({room_id})")
+
+    await send(ws, "ROOM_JOINED", {"room_id": room_id, "client_id": client_id})
+    await broadcast_player_list(room)
+
+
+async def handle_list_rooms(ws):
+    await send(ws, "ROOM_LIST", {"rooms": rooms.list_public_lobbies()})

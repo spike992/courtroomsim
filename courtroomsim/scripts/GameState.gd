@@ -13,6 +13,8 @@ var openings: Dictionary = {}
 var evidence: Array = []
 var game_result: Dictionary = {}
 var players_by_role: Dictionary = {}  # role -> username
+var last_player_list: Dictionary = {} # last PLAYER_LIST_UPDATE payload (full snapshot)
+var room_name: String = ""
 var current_phase: String = ""
 
 # witness system

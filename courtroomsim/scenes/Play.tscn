@@ -1,13 +1,13 @@
 [gd_scene load_steps=2 format=3 uid="uid://b8play00court10"]
 
-[ext_resource type="Script" path="res://scripts/MenuBack.gd" id="1_back"]
+[ext_resource type="Script" path="res://scripts/Play.gd" id="1_play"]
 
 [node name="Play" type="Control"]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-script = ExtResource("1_back")
+script = ExtResource("1_play")
 
 [node name="BG" type="ColorRect" parent="."]
 layout_mode = 1
@@ -16,28 +16,122 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 color = Color(0.05, 0.05, 0.08, 1)
 
-[node name="Center" type="CenterContainer" parent="."]
+[node name="Scroll" type="ScrollContainer" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+offset_left = 40.0
+offset_top = 24.0
+offset_right = -40.0
+offset_bottom = -24.0
+horizontal_scroll_mode = 0
 
-[node name="VBox" type="VBoxContainer" parent="Center"]
+[node name="VBox" type="VBoxContainer" parent="Scroll"]
 layout_mode = 2
-theme_override_constants/separation = 16
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
 
-[node name="Title" type="Label" parent="Center/VBox"]
+[node name="Title" type="Label" parent="Scroll/VBox"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 28
 text = "Play"
-horizontal_alignment = 1
 
-[node name="Note" type="Label" parent="Center/VBox"]
+[node name="Status" type="Label" parent="Scroll/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.7, 0.7, 0.8, 1)
-text = "Create / Join / Browse rooms — coming in step 2."
-horizontal_alignment = 1
+text = ""
 
-[node name="BackBtn" type="Button" parent="Center/VBox"]
+[node name="Create" type="VBoxContainer" parent="Scroll/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Head" type="Label" parent="Scroll/VBox/Create"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Create a room"
+
+[node name="NameInput" type="LineEdit" parent="Scroll/VBox/Create"]
+layout_mode = 2
+placeholder_text = "Room name"
+max_length = 40
+
+[node name="PwInput" type="LineEdit" parent="Scroll/VBox/Create"]
+layout_mode = 2
+placeholder_text = "Password (optional)"
+secret = true
+max_length = 40
+
+[node name="PublicToggle" type="CheckButton" parent="Scroll/VBox/Create"]
+layout_mode = 2
+button_pressed = true
+text = "Public (listed in browser)"
+
+[node name="CreateBtn" type="Button" parent="Scroll/VBox/Create"]
+layout_mode = 2
+text = "Create room"
+
+[node name="Sep1" type="HSeparator" parent="Scroll/VBox"]
+layout_mode = 2
+
+[node name="JoinById" type="VBoxContainer" parent="Scroll/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Head" type="Label" parent="Scroll/VBox/JoinById"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Join by ID"
+
+[node name="IdInput" type="LineEdit" parent="Scroll/VBox/JoinById"]
+layout_mode = 2
+placeholder_text = "Room ID (paste the UUID)"
+
+[node name="JoinPwInput" type="LineEdit" parent="Scroll/VBox/JoinById"]
+layout_mode = 2
+placeholder_text = "Password (if any)"
+secret = true
+max_length = 40
+
+[node name="JoinIdBtn" type="Button" parent="Scroll/VBox/JoinById"]
+layout_mode = 2
+text = "Join"
+
+[node name="Sep2" type="HSeparator" parent="Scroll/VBox"]
+layout_mode = 2
+
+[node name="Browse" type="VBoxContainer" parent="Scroll/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Header" type="HBoxContainer" parent="Scroll/VBox/Browse"]
+layout_mode = 2
+
+[node name="Head" type="Label" parent="Scroll/VBox/Browse/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 18
+text = "Public rooms"
+
+[node name="RefreshBtn" type="Button" parent="Scroll/VBox/Browse/Header"]
+layout_mode = 2
+text = "Refresh"
+
+[node name="RoomList" type="ItemList" parent="Scroll/VBox/Browse"]
+custom_minimum_size = Vector2(0, 140)
+layout_mode = 2
+
+[node name="SelPw" type="LineEdit" parent="Scroll/VBox/Browse"]
+visible = false
+layout_mode = 2
+placeholder_text = "Password for selected room"
+secret = true
+max_length = 40
+
+[node name="JoinSelBtn" type="Button" parent="Scroll/VBox/Browse"]
+layout_mode = 2
+text = "Join selected"
+
+[node name="BackBtn" type="Button" parent="Scroll/VBox"]
 layout_mode = 2
 text = "Back"

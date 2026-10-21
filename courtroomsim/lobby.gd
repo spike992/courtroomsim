@@ -14,6 +14,9 @@ extends Control
 @onready var start_btn: Button = $MarginContainer/VBoxContainer/StartBtn
 @onready var leave_btn: Button = $MarginContainer/VBoxContainer/LeaveBtn
 @onready var char_bar: HBoxContainer = $MarginContainer/VBoxContainer/CharacterBar
+@onready var join_row: HBoxContainer = $MarginContainer/VBoxContainer/HBoxContainer
+@onready var room_id_value: Label = $MarginContainer/VBoxContainer/RoomBar/RoomIdValue
+@onready var copy_btn: Button = $MarginContainer/VBoxContainer/RoomBar/CopyBtn
 
 func _ready() -> void:
 	NetworkManager.connected_to_server.connect(func(): status_label.text = "Connected to server")
@@ -27,10 +30,26 @@ func _ready() -> void:
 	start_btn.pressed.connect(func(): NetworkManager.send("START_GAME", {}))
 	start_btn.visible = false
 	leave_btn.pressed.connect(_on_leave_pressed)
+	copy_btn.pressed.connect(_on_copy)
 
-	# returning from a finished game — restore UI from cached state
-	# server still holds the room, no PLAYER_LIST_UPDATE will arrive automatically
-	if GameState.client_id != "" and not GameState.players_by_role.is_empty():
+	# we always arrive here already joined (from the Play screen)
+	if GameState.room_code != "":
+		_enter_room()
+
+func _on_copy() -> void:
+	DisplayServer.clipboard_set(GameState.room_code)
+	status_label.text = "Room ID copied to clipboard"
+
+func _enter_room() -> void:
+	join_row.visible = false
+	join_btn.visible = false
+	leave_btn.visible = true
+	room_id_value.text = GameState.room_code
+	var rname: String = str(GameState.last_player_list.get("room_name", ""))
+	status_label.text = "Room: %s" % (rname if rname != "" else GameState.room_code)
+	if not GameState.last_player_list.is_empty():
+		_handle_player_list(GameState.last_player_list)
+	elif not GameState.players_by_role.is_empty():
 		_restore_from_state()
 
 func _on_join_pressed() -> void:
@@ -45,21 +64,14 @@ func _on_join_pressed() -> void:
 	status_label.text = "Joining %s..." % room
 
 func _on_leave_pressed() -> void:
-	GameState.client_id = ""
 	GameState.role = ""
-	GameState.username = ""
 	GameState.room_code = ""
 	GameState.is_host = false
 	GameState.players_by_role.clear()
-	player_list.clear()
-	char_bar.update_from_players([])
-	start_btn.visible = false
-	leave_btn.visible = false
-	join_btn.visible = true
-	username_input.text = ""
-	room_input.text = ""
-	status_label.text = "Left room."
+	GameState.last_player_list = {}
+	# reconnecting drops us from the room server-side (disconnect => removed)
 	NetworkManager.reconnect()
+	SceneRouter.goto("menu")
 
 func _on_witness_bias_changed(value: float) -> void:
 	witness_value.text = "%d%%" % int(value)

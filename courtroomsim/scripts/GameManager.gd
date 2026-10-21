@@ -8,7 +8,11 @@ func _on_message(msg: Dictionary) -> void:
 	var p: Dictionary = msg.get("payload", {})
 
 	match t:
+		"CONNECT_OK":
+			GameState.client_id = p.get("client_id", "")
+
 		"PLAYER_LIST_UPDATE":
+			GameState.last_player_list = p
 			GameState.players_by_role.clear()
 			for player in p.get("players", []):
 				var r = player.get("role")

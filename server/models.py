@@ -23,11 +23,16 @@ class Player:
     id: str
     username: str
     role: Optional[Role] = None
+    ready: bool = False
     ws: any = None
 
 @dataclass
 class GameRoom:
     room_id: str = field(default_factory=lambda: str(uuid.uuid4()))
+    name: str = ""
+    password: str = ""
+    is_public: bool = True
+    room_status: str = "LOBBY"          # LOBBY / IN_GAME / FINISHED
     phase: Phase = Phase.INIT
     players: Dict[str, Player] = field(default_factory=dict)
     truth: Optional[str] = None

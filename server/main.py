@@ -2,6 +2,15 @@ from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 import uuid
 import random
 
+import rooms
+import lobby_handlers
+from net import (
+    CLIENT_ROOMS,
+    broadcast,
+    broadcast_player_list,
+    remove_player_from_room,
+    dismiss_active_witness,
+)
 from rooms import get_or_create_room
 from models import Player
 from cases import get_random_case, get_case, case_view_for_role, get_witness
@@ -9,76 +18,13 @@ from cases import get_random_case, get_case, case_view_for_role, get_witness
 
 app = FastAPI()
 
-CLIENT_ROOMS: dict[str, str] = {}
-
 
 # --------------------------------------------------
-# HELPERS
+# Shared websocket state + helpers live in net.py.
+# Room lifecycle (create/join/list) lives in lobby_handlers.py.
 # --------------------------------------------------
 
-async def broadcast_player_list(room):
-    players = [
-        {
-            "id": p.id,
-            "username": p.username,
-            "role": p.role
-        }
-        for p in room.players.values()
-    ]
 
-    for p in room.players.values():
-        await p.ws.send_json({
-            "type": "PLAYER_LIST_UPDATE",
-            "payload": {
-                "players": players,
-                "host_id": room.host_id,
-                "settings": {
-                    "voice_chat_enabled": room.voice_chat_enabled,
-                    "witness_bias": room.witness_bias
-                }
-            }
-        })
-
-
-async def remove_player_from_room(client_id: str):
-    """
-    Odstrani igralca iz sobe in broadcasta update.
-    """
-    if client_id not in CLIENT_ROOMS:
-        return
-
-    room_code = CLIENT_ROOMS[client_id]
-    room = get_or_create_room(room_code)
-
-    if client_id in room.players:
-        username = room.players[client_id].username
-        del room.players[client_id]
-        print(f"[REMOVE] {username} removed from room {room_code}")
-        await broadcast_player_list(room)
-    # če je host odšel, izberi novega
-    if room.host_id == client_id:
-        room.host_id = next(iter(room.players.keys()), None)
-    del CLIENT_ROOMS[client_id]
-
-
-async def broadcast(room, msg_type: str, payload: dict):
-    for p in room.players.values():
-        await p.ws.send_json({"type": msg_type, "payload": payload})
-
-
-async def dismiss_active_witness(room, role: str):
-    """If `role` has a witness on the stand, walk them off for everyone."""
-    if role in room.witnesses_called:
-        await broadcast(room, "WITNESS_DISMISSED", {"role": role})
-
-
-def username_exists(room, username: str) -> bool:
-    for p in room.players.values():
-        if p.username.lower() == username.lower():
-            return True
-    return False
-
- 
 # --------------------------------------------------
 # WEBSOCKET
 # --------------------------------------------------
@@ -104,62 +50,16 @@ async def ws_endpoint(ws: WebSocket):
             payload = msg.get("payload", {})
 
             # -----------------------------
-            # JOIN ROOM
+            # ROOM LIFECYCLE (create / join / list)
             # -----------------------------
+            if mtype == "CREATE_ROOM":
+                await lobby_handlers.handle_create_room(ws, client_id, payload)
+
             if mtype == "JOIN_ROOM":
+                await lobby_handlers.handle_join_room(ws, client_id, payload)
 
-                room_code = payload.get("room_code")
-                username = payload.get("username")
-
-                if not room_code or not username:
-                    await ws.send_json({
-                        "type": "ERROR",
-                        "payload": {
-                            "reason": "MISSING_ROOM_OR_USERNAME"
-                        }
-                    })
-                    continue
-
-                # Če je že v sobi → odstrani
-                if client_id in CLIENT_ROOMS:
-                    old_room = CLIENT_ROOMS[client_id]
-                    if old_room != room_code:
-                        await remove_player_from_room(client_id)
-
-                room = get_or_create_room(room_code)
-
-                # Preveri duplicate username
-                if username_exists(room, username):
-                    await ws.send_json({
-                        "type": "ERROR",
-                        "payload": {
-                            "reason": "USERNAME_ALREADY_EXISTS"
-                        }
-                    })
-                    continue
-
-                #Dodaj igralca
-                room.players[client_id] = Player(
-                    id=client_id,
-                    username=username,
-                    ws=ws
-                )
-
-                CLIENT_ROOMS[client_id] = room_code
-
-                print(f"[JOIN] {username} joined room {room_code}")
-                if room.host_id is None:
-                    room.host_id = client_id
-
-                await ws.send_json({
-                    "type": "ROOM_JOINED",
-                    "payload": {
-                        "room_id": room_code,
-                        "client_id": client_id
-                    }
-                })
-
-                await broadcast_player_list(room)
+            if mtype == "LIST_ROOMS":
+                await lobby_handlers.handle_list_rooms(ws)
 
 
             #-----------------------------
@@ -244,9 +144,6 @@ async def ws_endpoint(ws: WebSocket):
                 room_code = CLIENT_ROOMS[client_id]
                 room = get_or_create_room(room_code)
 
-                case = get_random_case()
-                room.case_id = case.case_id
-
                 # samo host lahko starta
                 if room.host_id != client_id:
                     await ws.send_json({
@@ -263,6 +160,10 @@ async def ws_endpoint(ws: WebSocket):
                         "payload": {"reason": "ROLES_NOT_READY"}
                     })
                     continue
+
+                case = get_random_case()
+                room.case_id = case.case_id
+                room.room_status = "IN_GAME"
 
                 room.phase = "OPENING"
                 room.openings = {}
@@ -475,6 +376,7 @@ async def ws_endpoint(ws: WebSocket):
                     continue
 
                 room.result = {"verdict": verdict, "explanation": explanation}
+                room.room_status = "FINISHED"
                 print(f"[VERDICT] Room {room.room_id} -> {verdict}")
 
                 case = get_case(room.case_id)
