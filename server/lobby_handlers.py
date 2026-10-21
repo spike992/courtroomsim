@@ -4,12 +4,15 @@ from models import Player
 from net import (
     CLIENT_ROOMS,
     send,
+    broadcast,
     broadcast_player_list,
     remove_player_from_room,
     username_exists,
 )
 
 MAX_PLAYERS = 3
+
+_ROLE_ROTATION = {"JUDGE": "PROSECUTOR", "PROSECUTOR": "DEFENDANT", "DEFENDANT": "JUDGE"}
 
 
 async def handle_create_room(ws, client_id: str, payload: dict):
@@ -98,3 +101,40 @@ async def handle_leave_room(ws, client_id: str):
     # a deliberate leave is handled exactly like a disconnect: drop the player,
     # hand off host if needed, delete the room if it empties, update the rest.
     await remove_player_from_room(client_id)
+
+
+async def handle_rematch(ws, client_id: str, payload: dict):
+    if client_id not in CLIENT_ROOMS:
+        return
+    room = rooms.get_room(CLIENT_ROOMS[client_id])
+    if room is None:
+        return
+    if room.host_id != client_id:
+        await send(ws, "ERROR", {"reason": "NOT_HOST"})
+        return
+
+    # reset per-game state, keep players and their seats
+    room.last_case_id = room.case_id        # so the next start avoids it
+    room.case_id = None
+    room.phase = "INIT"
+    room.room_status = "LOBBY"
+    room.openings = {}
+    room.evidence = []
+    room.witness_turn = None
+    room.witnesses_called = {}
+    room.witness_questions_asked = {}
+    room.result = None
+    room.debate = []
+    room.chat = []
+
+    for p in room.players.values():
+        p.ready = False
+
+    if payload.get("rotate_roles"):
+        for p in room.players.values():
+            if p.role in _ROLE_ROTATION:
+                p.role = _ROLE_ROTATION[p.role]
+
+    print(f"[REMATCH] room {room.room_id} reset to lobby (rotate={bool(payload.get('rotate_roles'))})")
+    await broadcast(room, "REMATCH", {})
+    await broadcast_player_list(room)

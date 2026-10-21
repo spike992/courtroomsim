@@ -1096,8 +1096,11 @@ def get_case(case_id: str) -> CasePack:
     raise KeyError(f"Unknown case_id: {case_id}")
 
 
-def get_random_case() -> CasePack:
-    return random.choice(CASES)
+def get_random_case(exclude: Optional[str] = None) -> CasePack:
+    pool = [c for c in CASES if c.case_id != exclude]
+    if not pool:                       # only one case exists
+        pool = CASES
+    return random.choice(pool)
 
 
 def _strip_witnesses(witnesses: List[Dict]) -> List[Dict]:

@@ -67,6 +67,9 @@ async def ws_endpoint(ws: WebSocket):
             if mtype == "LEAVE_ROOM":
                 await lobby_handlers.handle_leave_room(ws, client_id)
 
+            if mtype == "REMATCH":
+                await lobby_handlers.handle_rematch(ws, client_id, payload)
+
 
             #-----------------------------
             # SELECT ROLE
@@ -161,6 +164,14 @@ async def ws_endpoint(ws: WebSocket):
                     })
                     continue
 
+                # must be a fresh lobby (rematch resets a finished room)
+                if room.room_status != "LOBBY":
+                    await ws.send_json({
+                        "type": "ERROR",
+                        "payload": {"reason": "ALREADY_STARTED"}
+                    })
+                    continue
+
                 # preveri role ready
                 roles = {p.role for p in room.players.values() if p.role}
                 if roles != {"JUDGE", "PROSECUTOR", "DEFENDANT"}:
@@ -178,8 +189,9 @@ async def ws_endpoint(ws: WebSocket):
                     })
                     continue
 
-                case = get_random_case()
+                case = get_random_case(exclude=room.last_case_id)
                 room.case_id = case.case_id
+                room.last_case_id = case.case_id
                 room.room_status = "IN_GAME"
 
                 room.phase = "OPENING"

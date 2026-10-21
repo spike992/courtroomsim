@@ -39,3 +39,12 @@ func _on_message(msg: Dictionary) -> void:
 		"GAME_RESULT":
 			GameState.game_result = p
 			SceneRouter.goto("verdict")
+
+		"REMATCH":
+			# host reset the room; everyone returns to the lobby for another game
+			GameState.game_result = {}
+			GameState.current_phase = ""
+			GameState.openings = {}
+			GameState.evidence = []
+			GameState.my_witnesses = []
+			SceneRouter.goto("lobby")

@@ -11,7 +11,7 @@ const SCENES := {
 	"lobby":       "res://scenes/lobby.tscn",
 	"role_reveal": "res://scenes/RoleRevealScreen.tscn",
 	"game":        "res://scenes/GameScreen.tscn",
-	"verdict":     "res://scenes/game_result.tscn",  # replaced by VerdictReveal.tscn in step 4
+	"verdict":     "res://scenes/VerdictReveal.tscn",
 	"settings":    "res://scenes/Settings.tscn",
 	"howto":       "res://scenes/HowToPlay.tscn",
 }
