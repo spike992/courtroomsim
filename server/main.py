@@ -61,6 +61,12 @@ async def ws_endpoint(ws: WebSocket):
             if mtype == "LIST_ROOMS":
                 await lobby_handlers.handle_list_rooms(ws)
 
+            if mtype == "SET_READY":
+                await lobby_handlers.handle_set_ready(ws, client_id, payload)
+
+            if mtype == "LEAVE_ROOM":
+                await lobby_handlers.handle_leave_room(ws, client_id)
+
 
             #-----------------------------
             # SELECT ROLE
@@ -75,6 +81,9 @@ async def ws_endpoint(ws: WebSocket):
 
                 selected_role = payload.get("role")
                 print(f"{room.players[client_id].username} selected {selected_role}")
+
+                # changing seats always clears your ready flag
+                room.players[client_id].ready = False
 
                 if not selected_role:
                     room.players[client_id].role = None
@@ -158,6 +167,14 @@ async def ws_endpoint(ws: WebSocket):
                     await ws.send_json({
                         "type": "ERROR",
                         "payload": {"reason": "ROLES_NOT_READY"}
+                    })
+                    continue
+
+                # everyone must be ready
+                if not all(p.ready for p in room.players.values()):
+                    await ws.send_json({
+                        "type": "ERROR",
+                        "payload": {"reason": "NOT_ALL_READY"}
                     })
                     continue
 

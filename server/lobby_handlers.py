@@ -79,3 +79,22 @@ async def handle_join_room(ws, client_id: str, payload: dict):
 
 async def handle_list_rooms(ws):
     await send(ws, "ROOM_LIST", {"rooms": rooms.list_public_lobbies()})
+
+
+async def handle_set_ready(ws, client_id: str, payload: dict):
+    if client_id not in CLIENT_ROOMS:
+        return
+    room = rooms.get_room(CLIENT_ROOMS[client_id])
+    if room is None:
+        return
+    player = room.players.get(client_id)
+    if player is None:
+        return
+    player.ready = bool(payload.get("ready", False))
+    await broadcast_player_list(room)
+
+
+async def handle_leave_room(ws, client_id: str):
+    # a deliberate leave is handled exactly like a disconnect: drop the player,
+    # hand off host if needed, delete the room if it empties, update the rest.
+    await remove_player_from_room(client_id)

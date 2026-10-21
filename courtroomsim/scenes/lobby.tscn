@@ -1,119 +1,190 @@
-[gd_scene format=3 uid="uid://flhxe5edemjt"]
+[gd_scene load_steps=2 format=3 uid="uid://flhxe5edemjt"]
 
-[ext_resource type="Script" uid="uid://b0qlvrqd080s8" path="res://lobby.gd" id="1_o1atq"]
-[ext_resource type="PackedScene" path="res://scenes/CharacterBar.tscn" id="2_cb"]
+[ext_resource type="Script" path="res://lobby.gd" id="1_lobby"]
 
-[node name="LobbyScreen" type="Control" unique_id=1407887775]
+[node name="LobbyScreen" type="Control"]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 1
-script = ExtResource("1_o1atq")
+script = ExtResource("1_lobby")
 
-[node name="MarginContainer" type="MarginContainer" parent="." unique_id=1621831771]
+[node name="BG" type="ColorRect" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
+color = Color(0.05, 0.05, 0.08, 1)
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
 theme_override_constants/margin_left = 40
-theme_override_constants/margin_top = 40
+theme_override_constants/margin_top = 28
 theme_override_constants/margin_right = 40
-theme_override_constants/margin_bottom = 40
+theme_override_constants/margin_bottom = 28
 
-[node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer" unique_id=425687706]
+[node name="VBox" type="VBoxContainer" parent="Margin"]
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 12
 
-[node name="CharacterBar" parent="MarginContainer/VBoxContainer" instance=ExtResource("2_cb")]
+[node name="TitleLabel" type="Label" parent="Margin/VBox"]
 layout_mode = 2
+theme_override_font_sizes/font_size = 28
+text = "Lobby"
 
-[node name="TitleLabel" type="Label" parent="MarginContainer/VBoxContainer" unique_id=33499624]
+[node name="StatusLabel" type="Label" parent="Margin/VBox"]
 layout_mode = 2
-text = "COURT OF LIES"
+theme_override_colors/font_color = Color(0.7, 0.7, 0.8, 1)
+text = ""
 
-[node name="StatusLabel" type="Label" parent="MarginContainer/VBoxContainer" unique_id=536659496]
-layout_mode = 2
-text = "Connecting..."
-
-[node name="RoomBar" type="HBoxContainer" parent="MarginContainer/VBoxContainer"]
+[node name="RoomBar" type="HBoxContainer" parent="Margin/VBox"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="RoomIdLabel" type="Label" parent="MarginContainer/VBoxContainer/RoomBar"]
+[node name="RoomIdLabel" type="Label" parent="Margin/VBox/RoomBar"]
 layout_mode = 2
 text = "Room ID:"
 
-[node name="RoomIdValue" type="Label" parent="MarginContainer/VBoxContainer/RoomBar"]
+[node name="RoomIdValue" type="Label" parent="Margin/VBox/RoomBar"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.7, 0.75, 0.9, 1)
 text = "—"
 
-[node name="CopyBtn" type="Button" parent="MarginContainer/VBoxContainer/RoomBar"]
+[node name="CopyBtn" type="Button" parent="Margin/VBox/RoomBar"]
 layout_mode = 2
 text = "Copy"
 
-[node name="HBoxContainer" type="HBoxContainer" parent="MarginContainer/VBoxContainer" unique_id=1522370399]
+[node name="Sep1" type="HSeparator" parent="Margin/VBox"]
 layout_mode = 2
 
-[node name="UsernameInput" type="LineEdit" parent="MarginContainer/VBoxContainer/HBoxContainer" unique_id=7134712]
+[node name="Seats" type="HBoxContainer" parent="Margin/VBox"]
 layout_mode = 2
-placeholder_text = "Username"
+theme_override_constants/separation = 12
 
-[node name="RoomInput" type="LineEdit" parent="MarginContainer/VBoxContainer/HBoxContainer" unique_id=196885554]
+[node name="JudgeSeat" type="PanelContainer" parent="Margin/VBox/Seats"]
 layout_mode = 2
-placeholder_text = "Room Code"
+size_flags_horizontal = 3
 
-[node name="JoinBtn" type="Button" parent="MarginContainer/VBoxContainer" unique_id=1776977044]
+[node name="VBox" type="VBoxContainer" parent="Margin/VBox/Seats/JudgeSeat"]
 layout_mode = 2
-text = "Join Room"
+theme_override_constants/separation = 6
 
-[node name="LeaveBtn" type="Button" parent="MarginContainer/VBoxContainer" unique_id=1776977045]
+[node name="RoleLabel" type="Label" parent="Margin/VBox/Seats/JudgeSeat/VBox"]
 layout_mode = 2
-text = "Leave Room"
-visible = false
-
-[node name="HSeparator" type="HSeparator" parent="MarginContainer/VBoxContainer" unique_id=639123317]
-layout_mode = 2
-
-[node name="PlayerList" type="ItemList" parent="MarginContainer/VBoxContainer" unique_id=1533540151]
-layout_mode = 2
-custom_minimum_size = Vector2(0, 80)
-size_flags_vertical = 3
-
-[node name="RoleButtons" type="HBoxContainer" parent="MarginContainer/VBoxContainer" unique_id=44599239]
-layout_mode = 2
-
-[node name="JudgeBtn" type="Button" parent="MarginContainer/VBoxContainer/RoleButtons" unique_id=351425852]
-layout_mode = 2
+theme_override_colors/font_color = Color(0.231, 0.51, 0.965, 1)
+theme_override_font_sizes/font_size = 18
 text = "JUDGE"
+horizontal_alignment = 1
 
-[node name="ProsecutorBtn" type="Button" parent="MarginContainer/VBoxContainer/RoleButtons" unique_id=1279358867]
+[node name="Occupant" type="Label" parent="Margin/VBox/Seats/JudgeSeat/VBox"]
 layout_mode = 2
+text = "Empty"
+horizontal_alignment = 1
+
+[node name="Ready" type="Label" parent="Margin/VBox/Seats/JudgeSeat/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.133, 0.773, 0.369, 1)
+text = " "
+horizontal_alignment = 1
+
+[node name="SeatBtn" type="Button" parent="Margin/VBox/Seats/JudgeSeat/VBox"]
+layout_mode = 2
+text = "Take seat"
+
+[node name="ProsecutorSeat" type="PanelContainer" parent="Margin/VBox/Seats"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="VBox" type="VBoxContainer" parent="Margin/VBox/Seats/ProsecutorSeat"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="RoleLabel" type="Label" parent="Margin/VBox/Seats/ProsecutorSeat/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.937, 0.267, 0.267, 1)
+theme_override_font_sizes/font_size = 18
 text = "PROSECUTOR"
+horizontal_alignment = 1
 
-[node name="DefendantBtn" type="Button" parent="MarginContainer/VBoxContainer/RoleButtons" unique_id=301033302]
+[node name="Occupant" type="Label" parent="Margin/VBox/Seats/ProsecutorSeat/VBox"]
 layout_mode = 2
+text = "Empty"
+horizontal_alignment = 1
+
+[node name="Ready" type="Label" parent="Margin/VBox/Seats/ProsecutorSeat/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.133, 0.773, 0.369, 1)
+text = " "
+horizontal_alignment = 1
+
+[node name="SeatBtn" type="Button" parent="Margin/VBox/Seats/ProsecutorSeat/VBox"]
+layout_mode = 2
+text = "Take seat"
+
+[node name="DefendantSeat" type="PanelContainer" parent="Margin/VBox/Seats"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="VBox" type="VBoxContainer" parent="Margin/VBox/Seats/DefendantSeat"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="RoleLabel" type="Label" parent="Margin/VBox/Seats/DefendantSeat/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.133, 0.773, 0.369, 1)
+theme_override_font_sizes/font_size = 18
 text = "DEFENDANT"
+horizontal_alignment = 1
 
-[node name="VoiceToggle" type="CheckButton" parent="MarginContainer/VBoxContainer" unique_id=1945070309]
+[node name="Occupant" type="Label" parent="Margin/VBox/Seats/DefendantSeat/VBox"]
 layout_mode = 2
-text = "Voice Chat"
+text = "Empty"
+horizontal_alignment = 1
 
-[node name="WitnessBiasRow" type="HBoxContainer" parent="MarginContainer/VBoxContainer" unique_id=1945070400]
+[node name="Ready" type="Label" parent="Margin/VBox/Seats/DefendantSeat/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.133, 0.773, 0.369, 1)
+text = " "
+horizontal_alignment = 1
+
+[node name="SeatBtn" type="Button" parent="Margin/VBox/Seats/DefendantSeat/VBox"]
+layout_mode = 2
+text = "Take seat"
+
+[node name="ReadyBtn" type="CheckButton" parent="Margin/VBox"]
+layout_mode = 2
+disabled = true
+text = "I'm ready"
+
+[node name="Sep2" type="HSeparator" parent="Margin/VBox"]
+layout_mode = 2
+
+[node name="SettingsPanel" type="VBoxContainer" parent="Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="SettingsLabel" type="Label" parent="Margin/VBox/SettingsPanel"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7, 0.7, 0.8, 1)
+text = "Host settings"
+
+[node name="VoiceToggle" type="CheckButton" parent="Margin/VBox/SettingsPanel"]
+layout_mode = 2
+text = "Voice chat"
+
+[node name="WitnessBiasRow" type="HBoxContainer" parent="Margin/VBox/SettingsPanel"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="WitnessBiasLabel" type="Label" parent="MarginContainer/VBoxContainer/WitnessBiasRow" unique_id=1945070401]
+[node name="WitnessBiasLabel" type="Label" parent="Margin/VBox/SettingsPanel/WitnessBiasRow"]
 layout_mode = 2
 text = "Witness bias"
 
-[node name="WitnessBiasSlider" type="HSlider" parent="MarginContainer/VBoxContainer/WitnessBiasRow" unique_id=1945070402]
+[node name="WitnessBiasSlider" type="HSlider" parent="Margin/VBox/SettingsPanel/WitnessBiasRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
@@ -122,10 +193,15 @@ max_value = 100.0
 step = 1.0
 value = 50.0
 
-[node name="WitnessBiasValue" type="Label" parent="MarginContainer/VBoxContainer/WitnessBiasRow" unique_id=1945070403]
+[node name="WitnessBiasValue" type="Label" parent="Margin/VBox/SettingsPanel/WitnessBiasRow"]
 layout_mode = 2
 text = "50%"
 
-[node name="StartBtn" type="Button" parent="MarginContainer/VBoxContainer" unique_id=2017787783]
+[node name="StartBtn" type="Button" parent="Margin/VBox"]
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 text = "START GAME"
+
+[node name="LeaveBtn" type="Button" parent="Margin/VBox"]
+layout_mode = 2
+text = "Leave"
