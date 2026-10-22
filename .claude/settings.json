@@ -17,7 +17,10 @@
       "Bash(timeout 6 \"/c/Users/gaspe/Desktop/Godot_v4.6.2-stable_win64.exe\" --headless --path .)",
       "Bash(git restore *)",
       "Bash(git commit -q -m ' *)",
-      "Bash(python -m py_compile main.py cases.py models.py rooms.py net.py lobby_handlers.py)"
+      "Bash(python -m py_compile main.py cases.py models.py rooms.py net.py lobby_handlers.py)",
+      "Bash(python -m py_compile main.py lobby_handlers.py net.py rooms.py models.py)",
+      "Bash(python \"C:/Users/gaspe/AppData/Local/Temp/claude/c--Users-gaspe-Desktop-courtroomsim-courtroomsim/d7ef50b1-af09-4e02-9104-f1c5b5dcec93/scratchpad/ready_test.py\")",
+      "Bash(python \"C:/Users/gaspe/AppData/Local/Temp/claude/c--Users-gaspe-Desktop-courtroomsim-courtroomsim/d7ef50b1-af09-4e02-9104-f1c5b5dcec93/scratchpad/rematch_test.py\")"
     ]
   }
 }
