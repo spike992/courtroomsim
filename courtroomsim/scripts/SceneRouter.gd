@@ -19,6 +19,7 @@ const SCENES := {
 var _layer: CanvasLayer
 var _fade: ColorRect
 var _busy := false
+var _pending := ""   # a goto requested while a transition is running (latest wins)
 
 func _ready() -> void:
 	# a top-most black overlay we tween the alpha of
@@ -33,13 +34,17 @@ func _ready() -> void:
 	_layer.add_child(_fade)
 
 ## Change to `scene` (a short name from SCENES, or a full res:// path),
-## fading out and back in. Returns the current scene path if busy/invalid.
+## fading out and back in. If called while a transition is already running,
+## the request is remembered (latest wins) and applied when it finishes — this
+## matters because the server fires ROLE_ASSIGN and PHASE_CHANGE back to back.
 func goto(scene: String, fade := 0.25) -> void:
-	if _busy:
-		return
 	var path: String = SCENES.get(scene, scene)
 	if not ResourceLoader.exists(path):
 		push_error("SceneRouter: no such scene '%s' (%s)" % [scene, path])
+		return
+
+	if _busy:
+		_pending = path
 		return
 
 	_busy = true
@@ -48,6 +53,11 @@ func goto(scene: String, fade := 0.25) -> void:
 	var tw := create_tween()
 	tw.tween_property(_fade, "color:a", 1.0, fade)
 	await tw.finished
+
+	# a newer request may have arrived while fading out — the latest one wins
+	if _pending != "":
+		path = _pending
+		_pending = ""
 
 	get_tree().change_scene_to_file(path)
 	await get_tree().process_frame  # let the new scene build before fading in
@@ -58,3 +68,9 @@ func goto(scene: String, fade := 0.25) -> void:
 
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_busy = false
+
+	# a request that arrived during fade-in gets its own transition
+	if _pending != "":
+		var next_scene := _pending
+		_pending = ""
+		goto(next_scene, fade)
