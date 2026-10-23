@@ -228,3 +228,60 @@ theme_override_constants/separation = 6
 [node name="QuestionButtons" type="VBoxContainer" parent="WitnessArea" unique_id=1900000006]
 layout_mode = 2
 theme_override_constants/separation = 4
+
+[node name="PhaseBanner" type="Label" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = -1
+anchor_top = 0.26
+anchor_right = 1.0
+anchor_bottom = 0.4
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.96, 0.95, 0.9, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 10
+theme_override_font_sizes/font_size = 48
+text = ""
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="IntroOverlay" type="ColorRect" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.03, 0.03, 0.05, 0.98)
+
+[node name="Center" type="CenterContainer" parent="IntroOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="VBox" type="VBoxContainer" parent="IntroOverlay/Center"]
+custom_minimum_size = Vector2(600, 0)
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="VsLabel" type="Label" parent="IntroOverlay/Center/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7, 0.7, 0.8, 1)
+theme_override_font_sizes/font_size = 22
+text = ""
+horizontal_alignment = 1
+
+[node name="TitleLabel" type="Label" parent="IntroOverlay/Center/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 40
+text = ""
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="RoleLabel" type="Label" parent="IntroOverlay/Center/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 28
+text = ""
+horizontal_alignment = 1

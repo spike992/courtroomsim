@@ -22,6 +22,11 @@ extends Control
 @onready var witness_status: Label          = $WitnessArea/WitnessStatus
 @onready var call_buttons: HBoxContainer     = $WitnessArea/CallButtons
 @onready var question_buttons: VBoxContainer  = $WitnessArea/QuestionButtons
+@onready var phase_banner: Label             = $PhaseBanner
+@onready var intro_overlay: ColorRect        = $IntroOverlay
+@onready var intro_vs: Label                 = $IntroOverlay/Center/VBox/VsLabel
+@onready var intro_title: Label              = $IntroOverlay/Center/VBox/TitleLabel
+@onready var intro_role: Label               = $IntroOverlay/Center/VBox/RoleLabel
 
 const ROLE_COLOR := {
 	"JUDGE": "3b82f6", "PROSECUTOR": "ef4444", "DEFENDANT": "22c55e"
@@ -29,12 +34,21 @@ const ROLE_COLOR := {
 const ROLE_TITLE := {
 	"PROSECUTOR": "Prosecution", "DEFENDANT": "Defense"
 }
+const ROLE_FULL := {
+	"JUDGE": "YOU ARE THE JUDGE", "PROSECUTOR": "YOU ARE THE PROSECUTOR", "DEFENDANT": "YOU ARE THE DEFENDANT"
+}
+const PHASE_TITLE := {
+	"EVIDENCE": "Evidence", "WITNESS": "Witnesses", "DEBATE": "Debate", "VERDICT": "The Verdict"
+}
 const STANCE_COLOR := {
 	"PRO": "22c55e", "ANTI": "ef4444"
 }
 
 # true once the active side has called its (one) witness for the current turn
 var _called_this_turn: bool = false
+var _intro_played: bool = false
+var _type_queue: Array = []   # pending witness answers to type out, one at a time
+var _typing: bool = false
 
 func _ready() -> void:
 	_load_background()
@@ -59,6 +73,8 @@ func _ready() -> void:
 	input_area.visible = false
 	witness_stand.visible = false
 	witness_area.visible = false
+	phase_banner.visible = false
+	intro_overlay.visible = false
 
 	NetworkManager.message_received.connect(_on_message)
 
@@ -105,6 +121,14 @@ func _set_phase(phase: String) -> void:
 			verdict_area.visible = is_judge
 			if not is_judge:
 				_append_log("", "COURT", "Waiting for the judge to deliver a verdict...")
+
+	# feel: the case intro plays once at OPENING; other phases get a banner
+	if phase == "OPENING":
+		if not _intro_played:
+			_intro_played = true
+			_play_intro()
+	else:
+		_show_banner(PHASE_TITLE.get(phase, phase.replace("_", " ")))
 
 func _on_submit() -> void:
 	var text := input.text.strip_edges()
@@ -156,6 +180,7 @@ func _on_message(msg: Dictionary) -> void:
 			# the judge advanced the turn (no PHASE_CHANGE fires), so re-arm the button
 			if GameState.role == "JUDGE":
 				advance_btn.disabled = false
+			_show_banner("%s's Witness" % ROLE_TITLE.get(GameState.witness_turn, GameState.witness_turn))
 			_refresh_witness_ui()
 		"WITNESS_CALLED":
 			_on_witness_called(p)
@@ -230,16 +255,32 @@ func _ask_witness(question_id: String, btn: Button) -> void:
 	NetworkManager.send("ASK_WITNESS", {"question_id": question_id})
 
 func _on_witness_response(p: Dictionary) -> void:
-	var wname: String = p.get("witness_name", "Witness")
 	var stance: String = p.get("stance", "")
 	var hex: String = STANCE_COLOR.get(stance, "9ca3af")
-	# question line (grey) then the witness answer (tinted by stance)
+	# question line shows immediately; the answer is typed out
 	chat_log.append_text("[color=#9ca3af][i]Q: %s[/i][/color]\n" % p.get("question_text", ""))
-	chat_log.append_text("[color=#%s][b]%s:[/b] %s[/color]\n[color=#2a2a3a]──────────────[/color]\n\n" % [hex, wname, p.get("response_text", "")])
 	witness_name.modulate = Color("#" + hex)
 	var remaining: int = int(p.get("remaining", 0))
 	if GameState.role == p.get("role", "") and remaining > 0:
 		witness_status.text = "Questions remaining: %d" % remaining
+
+	_type_queue.append(p)
+	if not _typing:
+		_process_type_queue()
+
+func _process_type_queue() -> void:
+	_typing = true
+	while not _type_queue.is_empty():
+		var p: Dictionary = _type_queue.pop_front()
+		var hex: String = STANCE_COLOR.get(p.get("stance", ""), "9ca3af")
+		var wname: String = str(p.get("witness_name", "Witness"))
+		var answer: String = str(p.get("response_text", "")).replace("[", "")
+		chat_log.append_text("[color=#%s][b]%s:[/b] " % [hex, wname])
+		for i in answer.length():
+			chat_log.append_text(answer[i])
+			await get_tree().create_timer(0.014).timeout
+		chat_log.append_text("[/color]\n[color=#2a2a3a]──────────────[/color]\n\n")
+	_typing = false
 
 func _on_witness_dismissed(p: Dictionary) -> void:
 	witness_stand.visible = false
@@ -252,6 +293,51 @@ func _clear_children(node: Node) -> void:
 	for c in node.get_children():
 		node.remove_child(c)
 		c.queue_free()
+
+# --------------------------------------------------
+# FEEL: phase banner + case intro + typewriter
+# --------------------------------------------------
+
+func _show_banner(text: String) -> void:
+	phase_banner.text = text
+	phase_banner.visible = true
+	phase_banner.modulate.a = 0.0
+	var tw := create_tween()
+	tw.tween_property(phase_banner, "modulate:a", 1.0, 0.25)
+	tw.tween_interval(0.9)
+	tw.tween_property(phase_banner, "modulate:a", 0.0, 0.4)
+	tw.tween_callback(func(): phase_banner.visible = false)
+
+func _play_intro() -> void:
+	var cp: Dictionary = GameState.case_payload
+	var defname := "the defendant"
+	var defd = cp.get("public_summary", {}).get("defendant", {})
+	if defd is Dictionary and defd.has("name"):
+		defname = str(defd["name"])
+	intro_vs.text = "THE PEOPLE   vs.   %s" % defname
+	intro_title.text = ""
+	intro_role.text = ""
+	intro_overlay.modulate.a = 1.0
+	intro_overlay.visible = true
+
+	await _type_label(intro_title, str(cp.get("title", "")), 0.03)
+	await get_tree().create_timer(0.4).timeout
+
+	var role: String = GameState.role
+	intro_role.text = ROLE_FULL.get(role, role)
+	intro_role.add_theme_color_override("font_color", Color("#" + ROLE_COLOR.get(role, "ffffff")))
+
+	await get_tree().create_timer(2.4).timeout
+	var tw := create_tween()
+	tw.tween_property(intro_overlay, "modulate:a", 0.0, 0.6)
+	await tw.finished
+	intro_overlay.visible = false
+
+func _type_label(lbl: Label, full: String, speed := 0.03) -> void:
+	lbl.text = ""
+	for i in full.length():
+		lbl.text += full[i]
+		await get_tree().create_timer(speed).timeout
 
 func _append_log(role: String, username: String, text: String) -> void:
 	var hex: String = ROLE_COLOR.get(role, "9ca3af")
