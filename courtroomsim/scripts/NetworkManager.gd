@@ -9,6 +9,10 @@ var _state := WebSocketPeer.STATE_CLOSED
 const DEFAULT_URL := "ws://127.0.0.1:8000/ws"
 
 func _get_server_url() -> String:
+	# an explicit URL set in Settings wins everywhere
+	var ac := get_node_or_null("/root/AppConfig")
+	if ac and str(ac.server_url).strip_edges() != "":
+		return str(ac.server_url).strip_edges()
 	if OS.has_feature("editor"):
 		return DEFAULT_URL
 	var cfg_path := OS.get_executable_path().get_base_dir().path_join("server.cfg")

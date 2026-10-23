@@ -17,6 +17,7 @@ config/icon="res://icon.svg"
 
 [autoload]
 
+AppConfig="*res://scripts/AppConfig.gd"
 GameManager="*uid://ckf25wo3qk5o0"
 NetworkManager="*uid://dkad383leoo8w"
 GameState="*uid://cvjea4c2h6802"
