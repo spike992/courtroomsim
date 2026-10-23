@@ -1085,7 +1085,679 @@ CASES: List[CasePack] = [
                 },
             ],
         },
-    )
+    ),
+
+    # =============================================================
+    # CASE 4 - The Halvard Square Riot   (truth: NOT_GUILTY)
+    # =============================================================
+    CasePack(
+        case_id="INCITE_004_HALVARD",
+        title="The Halvard Square Riot",
+        truth="NOT_GUILTY",
+        truth_explanation=(
+            "Tomas Reyner gave a fiery but lawful speech. The breach of the Council Hall was planned "
+            "three days earlier by a small group calling itself the Ironside Crew, who coordinated in a "
+            "private chat, brought pry bars, and forced the east service door at 14:52 - while Reyner was "
+            "still speaking at the far end of the square. 'Fight like hell for these jobs' was rally "
+            "rhetoric he had used for years, he told the crowd to march peacefully, and the permitted "
+            "march route ended at the Hall steps. Incitement requires words aimed at, and likely to "
+            "produce, immediate lawless action. His were not, and the people who broke in did not wait "
+            "for him."
+        ),
+
+        public_summary={
+            "charge": "Incitement to riot following the storming of the Harrow City Council Hall",
+            "location": "Halvard Square and the Harrow City Council Hall, Harrow City",
+            "date": "Monday, March 9th",
+            "time_window": "Rally 13:30 - 15:10; Hall breached at 14:52",
+            "event": {
+                "background": "The City Council was holding its final vote on the Dockland Closure Bill, which would shut the Halvard shipyard and end about 3,000 jobs.",
+                "crowd": "Roughly 4,000 people at a permitted rally in Halvard Square, 300 meters from the Council Hall.",
+            },
+            "victim": {
+                "name": "Harrow City Council and the Hall staff",
+                "harm": "Council chamber breached, vote suspended for six hours, 11 people injured including 4 security officers, about $380,000 in damage.",
+            },
+            "defendant": {
+                "name": "Tomas Reyner",
+                "age": 52,
+                "occupation": "Union organizer, Halvard Workers' Alliance",
+                "role_at_rally": "Main speaker",
+            },
+            "timeline": [
+                "13:30 - Rally opens in Halvard Square under a city permit. The march route ends at the Hall steps.",
+                "14:20 - Reyner begins his speech. Inside the Hall, the council opens the vote at 14:30.",
+                "14:41 - Reyner: 'March to that Hall and make them hear you. Fight like hell for these jobs.'",
+                "14:44 - Reyner: 'We march peacefully, we march proudly, and we let them see how many we are.'",
+                "14:52 - A group forces the Hall's east service door with pry bars.",
+                "15:00 - Reyner finishes and leads the main march toward the Hall.",
+                "15:06 - Crowd surge at the front steps; some marchers follow others into the building.",
+                "15:31 - Reyner posts: 'Whoever is inside the Hall - get out now. This is not us.'",
+                "21:15 - The council resumes and passes the bill.",
+            ],
+            "scene": [
+                "East service door pried open; pry bars and bolt cutters left behind.",
+                "Council chamber doors damaged; papers and furniture thrown.",
+                "Banners in the chamber read 'TAKE IT BACK' - the slogan from Reyner's campaign posters.",
+                "No witness or camera places Reyner inside the building.",
+            ],
+            "known_witnesses": [
+                "A Council Hall security officer.",
+                "A rioter who pleaded guilty and is cooperating with prosecutors.",
+                "A journalist who livestreamed the whole speech.",
+            ],
+        },
+
+        prosecutor_private={
+            "narrative": (
+                "Reyner whipped up a furious crowd, pointed them at the Hall at the exact moment of the vote, "
+                "and told them to fight. 'Take it back' was his slogan, and it was hung inside the chamber. "
+                "Words have consequences. He lit the match and then claimed he never meant it to burn."
+            ),
+            "key_attacks": [
+                "'Fight like hell' and 'make them hear you', said to an angry crowd 300 meters from the vote. Ask what else he expected them to do.",
+                "He chose the timing: the speech peaked just as the vote began, and the march ended at the Hall doors.",
+                "His slogan 'Take it back' was hung inside the chamber. The rioters were acting in his name.",
+                "He waited 39 minutes after the breach to tell anyone to leave. A leader who didn't want this would have stopped it at once.",
+                "The cooperating rioter, Dale Brandt, says the crowd took the speech as the signal to go in.",
+            ],
+            "evidence_strategy": "Lead with E1 (the speech) and E2 (the timing). Use E5 (the 'Take it back' banners) for impact. Hold E6 (the delayed post) to answer 'he called for calm'.",
+            "weaknesses_to_watch": [
+                "The door was forced at 14:52, while he was still speaking. Don't claim the crowd stormed in after he finished.",
+                "Dale Brandt has a plea deal. Expect his credibility to be attacked.",
+                "The march had a permit ending at the Hall steps. Don't call the march itself illegal.",
+                "He did say 'peacefully'. Don't pretend he didn't - argue it was drowned out.",
+            ],
+        },
+
+        defendant_private={
+            "narrative": (
+                "You gave the speech you've given for twenty years. Fighting for jobs means organizing, "
+                "striking and voting - not breaking doors. You never told anyone to go inside. The people "
+                "who broke in planned it days earlier, brought tools, and started while you were still on "
+                "stage. You're being blamed because you're the face of the movement."
+            ),
+            "the_speech": {
+                "key_line": "'Fight like hell for these jobs' - a phrase you have used at every rally since 2009. It's printed on the union t-shirts.",
+                "you_also_said": "'We march peacefully, we march proudly, and we let them see how many we are.' (14:44)",
+                "meaning": "'Make them hear you' meant being loud on the steps, where the permit ended.",
+            },
+            "the_real_planners": {
+                "who": "The Ironside Crew - about 20 people with no connection to your union.",
+                "evidence": "Investigators recovered their private chat: three days before the rally they planned to 'go in through the east door'.",
+                "weakness": "You can't prove none of them were influenced by your speech.",
+            },
+            "the_delay": "You were leading the march, then talking to police at the steps. You only learned people were inside at 15:25, and posted at 15:31.",
+            "strategy_hints": [
+                "Incitement means urging people to commit a crime right now, in a way that makes it likely. 'Fight for jobs' is not an instruction to break a door.",
+                "Timeline: the door was forced at 14:52. You finished at 15:00. They didn't wait for any signal from you.",
+                "The Ironside chat is your strongest card - the plan existed before you said a word.",
+                "Dale Brandt gets two years off his sentence for blaming you. Make the judge ask why.",
+                "Never defend the riot. Condemn it, and make clear it wasn't yours.",
+            ],
+        },
+
+        evidence_cards=[
+            {
+                "id": "E1_SPEECH_TRANSCRIPT",
+                "title": "Speech Transcript",
+                "public_text": "The full transcript includes 'March to that Hall and make them hear you. Fight like hell for these jobs.' (14:41) and, three minutes later, 'We march peacefully, we march proudly, and we let them see how many we are.' (14:44)",
+                "lean_prosecutor": True,
+                "notes": "Both sides will quote it. The question is which line the crowd heard.",
+            },
+            {
+                "id": "E2_TIMING",
+                "title": "Speech Timed to the Vote",
+                "public_text": "The council opened the final vote at 14:30. Reyner's most heated lines came at 14:41, and the march route ended at the doors of the chamber holding the vote.",
+                "lean_prosecutor": True,
+                "notes": "Prosecution: he aimed the crowd at the vote. Defense: the rally was scheduled weeks ahead.",
+            },
+            {
+                "id": "E3_EAST_DOOR_LOG",
+                "title": "Security Log - East Door",
+                "public_text": "Hall security logged the east service door being forced with pry bars at 14:52. A livestream timestamp shows Reyner still speaking on stage at that moment, 300 meters away.",
+                "lean_prosecutor": False,
+                "notes": "The breach started before the speech ended and before the march set off.",
+            },
+            {
+                "id": "E4_IRONSIDE_CHAT",
+                "title": "The 'Ironside' Group Chat",
+                "public_text": "Messages recovered from a private group chat dated March 6th: 'Monday we go in through the east door. Bring bars.' Reyner is not a member of the chat.",
+                "lean_prosecutor": False,
+                "notes": "Shows the break-in was planned independently, days before the speech.",
+            },
+            {
+                "id": "E5_TAKE_IT_BACK",
+                "title": "Banners in the Chamber",
+                "public_text": "Banners left in the council chamber read 'TAKE IT BACK' - the slogan from Reyner's union campaign posters.",
+                "lean_prosecutor": True,
+                "notes": "Emotionally strong, but the slogan was printed on thousands of posters.",
+            },
+            {
+                "id": "E6_DELAYED_POST",
+                "title": "The 15:31 Post",
+                "public_text": "Reyner's public post telling people to leave the Hall went up at 15:31 - 39 minutes after the door was forced.",
+                "lean_prosecutor": True,
+                "notes": "Prosecution: he let it run. Defense: he didn't know until 15:25.",
+            },
+            {
+                "id": "E7_MARCH_PERMIT",
+                "title": "City March Permit",
+                "public_text": "The city issued a permit for the rally and for a march ending at the Hall's front steps. The union provided marshals in yellow vests.",
+                "lean_prosecutor": False,
+                "notes": "Marching to the Hall was legal. Entering it was not.",
+            },
+            {
+                "id": "E8_PLEA_DEAL",
+                "title": "Dale Brandt's Plea Deal",
+                "public_text": "Dale Brandt pleaded guilty to trespass and assault and receives a two-year sentence reduction in exchange for testifying against Reyner.",
+                "lean_prosecutor": False,
+                "notes": "The prosecution's key eyewitness has a strong reason to blame Reyner.",
+            },
+        ],
+
+        questions_pool=[
+            "When you said 'fight like hell', what exactly did you want the crowd to do?",
+            "Why did your march end at the doors of the Hall during the vote?",
+            "The east door was forced at 14:52. Where were you, and what were you saying?",
+            "Your slogan 'Take it back' was hung inside the chamber. How do you explain that?",
+            "Why did it take you 39 minutes to tell people to leave the building?",
+            "Did you have any contact with the Ironside group before the rally?",
+            "You said 'peacefully' once. Did you think one word would hold back 4,000 angry people?",
+            "Dale Brandt says your speech was the signal. Why would he say that if it weren't true?",
+        ],
+
+        witnesses={
+            "PROSECUTOR": [
+                {
+                    "id": "W_P1",
+                    "name": "Officer Lena Fischer - Hall Security",
+                    "description": "On duty at the Council Hall's front steps during the march.",
+                    "questions": [
+                        {
+                            "id": "W_P1_Q1",
+                            "text": "How did the crowd behave when the march reached the Hall?",
+                            "pro": "Furious. They were chanting his line - 'fight like hell' - as they hit the steps. It went from protest to mob in about a minute.",
+                            "anti": "Most of them were loud but peaceful. The real trouble came from a smaller group that was already inside.",
+                        },
+                        {
+                            "id": "W_P1_Q2",
+                            "text": "Did the crowd treat the speech as a signal?",
+                            "pro": "Absolutely. People were shouting 'he said make them hear us' while they pushed at the doors.",
+                            "anti": "Honestly, no. The east door was breached before the march even left the square. Those people didn't wait for any signal.",
+                        },
+                        {
+                            "id": "W_P1_Q3",
+                            "text": "Did you see the defendant encourage anyone to go inside?",
+                            "pro": "He was at the front of the march, leading them right to the doors, and he never once told them to stop.",
+                            "anti": "No. I saw him at the bottom of the steps talking to my sergeant. He never came near the doors.",
+                        },
+                    ],
+                },
+                {
+                    "id": "W_P2",
+                    "name": "Dale Brandt - Convicted Rioter",
+                    "description": "Pleaded guilty to entering the chamber; testifying under a cooperation deal.",
+                    "questions": [
+                        {
+                            "id": "W_P2_Q1",
+                            "text": "Why did you go into the Hall?",
+                            "pro": "Because Reyner told us to. 'March to that Hall, fight like hell' - what else does that mean? We thought we had his blessing.",
+                            "anti": "Some guys I knew had a plan to get in, and I went along. I wasn't really thinking about the speech.",
+                        },
+                        {
+                            "id": "W_P2_Q2",
+                            "text": "Did anyone plan the break-in before the rally?",
+                            "pro": "Not that I knew of. It felt like it all happened because of the speech.",
+                            "anti": "Yeah, there was a group chat. They talked about the east door days before. I got added the night before.",
+                        },
+                        {
+                            "id": "W_P2_Q3",
+                            "text": "Why are you testifying today?",
+                            "pro": "Because people should know who started this. It wasn't just us at the bottom.",
+                            "anti": "My lawyer said testifying takes two years off my sentence. I'd be lying if I said that didn't matter.",
+                        },
+                    ],
+                },
+                {
+                    "id": "W_P3",
+                    "name": "Prof. Ana Lindqvist - Crowd Behavior Expert",
+                    "description": "Studies how speeches affect crowds; reviewed all the rally footage.",
+                    "questions": [
+                        {
+                            "id": "W_P3_Q1",
+                            "text": "Can a speech like this cause a riot?",
+                            "pro": "Yes. An angry crowd, a target, a deadline and words like 'fight' - that's the recipe for exactly what we saw. The speaker sets the temperature.",
+                            "anti": "Rarely on its own. Riots need organizers, tools and a plan. Rhetoric alone is a weak predictor.",
+                        },
+                        {
+                            "id": "W_P3_Q2",
+                            "text": "What does the footage show about the crowd's reaction?",
+                            "pro": "Clear escalation: chanting and movement toward the Hall spike within minutes of 'fight like hell'.",
+                            "anti": "The east door breach starts on camera before the march begins. The violence at the door doesn't follow the speech.",
+                        },
+                        {
+                            "id": "W_P3_Q3",
+                            "text": "Did the word 'peacefully' make a difference?",
+                            "pro": "One word, said once, in a quiet moment of a forty-minute speech. Crowds remember the loud lines.",
+                            "anti": "It did. He said it clearly, and the main march mostly obeyed it. That's what the footage shows.",
+                        },
+                    ],
+                },
+            ],
+            "DEFENDANT": [
+                {
+                    "id": "W_D1",
+                    "name": "Jonas Pike - Journalist",
+                    "description": "Filmed and livestreamed the entire speech from beside the stage.",
+                    "questions": [
+                        {
+                            "id": "W_D1_Q1",
+                            "text": "What did the defendant actually tell the crowd to do?",
+                            "pro": "March to the steps, be loud, be seen, and do it peacefully. I have the whole recording - he never mentions going inside.",
+                            "anti": "He told them to fight like hell and march on the Hall. I'll be honest: in the moment it sounded aggressive.",
+                        },
+                        {
+                            "id": "W_D1_Q2",
+                            "text": "Where was the defendant at 14:52?",
+                            "pro": "On stage, mid-sentence, at the far end of the square. My livestream timestamp proves it.",
+                            "anti": "On stage, I think - but my stream dropped out for a few minutes around then, so I can't vouch for every second.",
+                        },
+                        {
+                            "id": "W_D1_Q3",
+                            "text": "How did the defendant react when he heard about the breach?",
+                            "pro": "I watched it happen. He went pale, grabbed a megaphone and started shouting for people to come out.",
+                            "anti": "He looked stunned, but he kept walking with the march for a while. It wasn't immediate.",
+                        },
+                    ],
+                },
+                {
+                    "id": "W_D2",
+                    "name": "Ruth Okafor - Union Member",
+                    "description": "Has organized rallies alongside Reyner for fifteen years.",
+                    "questions": [
+                        {
+                            "id": "W_D2_Q1",
+                            "text": "Has the defendant used this language before?",
+                            "pro": "'Fight like hell for these jobs' is on our t-shirts. He's said it at every rally since 2009 and nothing like this ever happened.",
+                            "anti": "He has, but never to a crowd this angry, and never at the building where the vote was happening.",
+                        },
+                        {
+                            "id": "W_D2_Q2",
+                            "text": "Did the union plan anything beyond the march?",
+                            "pro": "No. We had a permit, marshals in yellow vests, and orders to keep everyone outside. The Ironside people had nothing to do with us.",
+                            "anti": "Not officially. But I heard a few members muttering that 'the steps aren't enough this time'.",
+                        },
+                        {
+                            "id": "W_D2_Q3",
+                            "text": "Who are the Ironside Crew?",
+                            "pro": "Outsiders. They turned up at two of our rallies trying to recruit, and Tomas threw them out of one himself.",
+                            "anti": "A few of them came to our meetings. I can't say for certain none of our people were in that chat.",
+                        },
+                    ],
+                },
+                {
+                    "id": "W_D3",
+                    "name": "Sgt. Paul Mendez - Police Liaison",
+                    "description": "Reyner's police contact for the permit and the march.",
+                    "questions": [
+                        {
+                            "id": "W_D3_Q1",
+                            "text": "How did the defendant work with police that day?",
+                            "pro": "Fully. He planned the route with us, agreed the marshals, and kept checking in by radio.",
+                            "anti": "Well enough on paper, but he was hard to reach once the march started.",
+                        },
+                        {
+                            "id": "W_D3_Q2",
+                            "text": "When did you tell him about the breach?",
+                            "pro": "Around 15:25, when I reached him at the steps. He hadn't known. He immediately asked how to get people out.",
+                            "anti": "I first tried him on the radio around 15:05, but he didn't answer.",
+                        },
+                        {
+                            "id": "W_D3_Q3",
+                            "text": "Did he ever ask about getting into the building?",
+                            "pro": "Never. He asked us to keep the doors locked so nobody could say his people went in.",
+                            "anti": "Once he asked whether marchers could deliver a petition inside. We said no.",
+                        },
+                    ],
+                },
+            ],
+        },
+    ),
+
+    # =============================================================
+    # CASE 5 - The Cup Final Fix   (truth: GUILTY)
+    # =============================================================
+    CasePack(
+        case_id="BRIBERY_005_CUPFINAL",
+        title="The Cup Final Fix",
+        truth="GUILTY",
+        truth_explanation=(
+            "Referee Mira Kovac took 40,000 euros from a betting syndicate to make sure the National Cup "
+            "Final ended 1-0 to Harbor Rovers. The money was routed through her brother-in-law's account "
+            "two days before the match and withdrawn in cash the day after; he handed most of it to her. "
+            "She disallowed Northfield's equalizer, cut off her VAR official's review request, and gave a "
+            "soft 88th-minute penalty. Her three calls with an unregistered syndicate number that week were "
+            "the arrangement, not a journalist. No other official received any money."
+        ),
+
+        public_summary={
+            "charge": "Accepting a bribe to fix the outcome of a sporting match (match fixing)",
+            "location": "National Stadium - Cup Final, Harbor Rovers vs. Northfield United",
+            "date": "Saturday, May 23rd",
+            "time_window": "Match 18:00 - 19:55; suspicious bets placed May 20 - 23",
+            "the_match": {
+                "result": "Harbor Rovers 1 - 0 Northfield United",
+                "key_moments": [
+                    "63' - Northfield equalizer disallowed by the referee for a foul; no VAR review.",
+                    "88' - Penalty to Rovers for light contact in the box; scored.",
+                ],
+            },
+            "victim": {
+                "name": "The Football Federation, Northfield United, and the betting public",
+                "harm": "A cup final decided by two contested calls. Unusual bets on the exact score paid out about 610,000 euros.",
+            },
+            "defendant": {
+                "name": "Mira Kovac",
+                "age": 41,
+                "occupation": "Professional referee, fifteen years at the top level",
+                "record": "No prior disciplinary record",
+            },
+            "timeline": [
+                "May 20 - Betting markets see a spike of bets on the exact score 1-0 Rovers, mostly from new accounts.",
+                "May 21 - 40,000 euros is deposited into the account of Kovac's brother-in-law, Ivo Maras.",
+                "May 21 - Hotel CCTV shows Kovac meeting an unidentified man in the lobby.",
+                "May 21 - 22 - Three calls between Kovac's phone and an unregistered number.",
+                "May 23, 63' - Kovac disallows Northfield's equalizer. The VAR official asks for a review; she declines.",
+                "May 23, 88' - Kovac awards Rovers a penalty, which decides the match.",
+                "May 24 - Ivo Maras withdraws 38,000 euros in cash.",
+                "June 2 - The federation's integrity unit refers the case to prosecutors.",
+            ],
+            "investigation": [
+                "The unregistered number was later linked to a betting syndicate operating abroad.",
+                "No other match official received unusual payments.",
+                "The content of the phone calls is unknown; only their timing and length were recorded.",
+            ],
+            "known_witnesses": [
+                "The VAR official from the final.",
+                "A betting integrity analyst.",
+                "Kovac's brother-in-law.",
+            ],
+        },
+
+        prosecutor_private={
+            "narrative": (
+                "The money, the calls, the lobby meeting and the two decisions on the pitch line up too well "
+                "to be chance. A referee with fifteen years of experience doesn't refuse a VAR review on a "
+                "cup-deciding goal unless she has a reason to."
+            ),
+            "key_attacks": [
+                "She overruled her own VAR official on the biggest call of the match. Make her explain why.",
+                "40,000 euros reached her brother-in-law two days before the final and came out as cash the day after.",
+                "Three calls with a syndicate number in the week of the final - 2, 4 and 11 minutes long.",
+                "The bets were on the exact score, 1-0 Rovers. You only bet on that with confidence if you know who decides it.",
+                "The hotel lobby meeting happened on May 21 - the same day the money arrived.",
+            ],
+            "evidence_strategy": "Open with E3 (the VAR override) - it's what everyone watched. Then E2 (the money) and E4 (the calls). Use E6 (the lobby meeting) to tie them together. Save E7 for when she claims the money was a business payment.",
+            "weaknesses_to_watch": [
+                "Both calls are arguable on video. Don't claim they were obviously wrong.",
+                "You only have the timing of the calls, not what was said.",
+                "The man in the lobby has never been identified.",
+                "She has a spotless fifteen-year record. Don't attack her career - attack this match.",
+            ],
+        },
+
+        defendant_private={
+            "narrative": (
+                "You've refereed 400 matches without a mark against your name. Both calls were judgment "
+                "calls you would make again. The money in Ivo's account has nothing to do with you. You're "
+                "the easy target because you were the one holding the whistle."
+            ),
+            "the_calls": {
+                "disallowed_goal": "From your angle there was a clear push on the defender before the shot. The rules let the referee decline a review when she is certain.",
+                "penalty": "The defender clipped the striker's ankle. Light contact is still contact.",
+            },
+            "the_money": {
+                "story": "Ivo says the 40,000 euros was a payment for used machinery from his side business.",
+                "weakness": "He has no paperwork for the sale, his company has been dormant for two years, and he withdrew almost all of it in cash.",
+            },
+            "the_phone_calls": "You say an unknown number kept calling that week - a journalist chasing an interview - and you hung up. The calls lasted 2, 4 and 11 minutes.",
+            "strategy_hints": [
+                "Every top referee makes contested calls. Point out that about 1 in 12 VAR review requests are declined league-wide.",
+                "Nobody knows what was said on those calls or who the man in the lobby was.",
+                "The money went to Ivo, not to you. Make them prove it reached you.",
+                "Your record is your best asset: fifteen years, 400 matches, no complaints.",
+                "Don't attack the VAR official. Say you respected the protocol and called what you saw.",
+            ],
+        },
+
+        evidence_cards=[
+            {
+                "id": "E1_BETTING_SPIKE",
+                "title": "Betting Spike on the Exact Score",
+                "public_text": "In the three days before the final, about 300 newly opened accounts bet on the exact score 1-0 to Rovers - a market that normally sees almost no action.",
+                "lean_prosecutor": True,
+                "notes": "Strong signal of a fix, but it doesn't name who fixed it.",
+            },
+            {
+                "id": "E2_BANK_DEPOSIT",
+                "title": "Deposit to the Brother-in-Law",
+                "public_text": "On May 21, 40,000 euros was deposited into Ivo Maras's account from a company registered abroad. On May 24 he withdrew 38,000 euros in cash.",
+                "lean_prosecutor": True,
+                "notes": "The money never touched Kovac's own account.",
+            },
+            {
+                "id": "E3_VAR_OVERRIDE",
+                "title": "VAR Log - 63rd Minute",
+                "public_text": "The VAR official requested a review of the disallowed goal; the referee declined under protocol. League-wide, about 1 in 12 review requests are declined.",
+                "lean_prosecutor": True,
+                "notes": "Allowed by the rules, but rare on a goal in a final.",
+            },
+            {
+                "id": "E4_PHONE_CALLS",
+                "title": "Phone Records",
+                "public_text": "Kovac's phone shows three calls with an unregistered number on May 21 and 22, lasting 2, 4 and 11 minutes. The number is linked to a betting syndicate.",
+                "lean_prosecutor": True,
+                "notes": "Timing and length only - the content is unknown.",
+            },
+            {
+                "id": "E5_CLEAN_RECORD",
+                "title": "Career Record",
+                "public_text": "Fifteen years and 400 top-level matches with no disciplinary issues. Rated among the federation's top five referees three seasons running.",
+                "lean_prosecutor": False,
+                "notes": "Makes a sudden fix harder to believe.",
+            },
+            {
+                "id": "E6_HOTEL_CCTV",
+                "title": "Hotel Lobby Footage",
+                "public_text": "CCTV at Kovac's hotel shows her talking with an unidentified man in the lobby for about six minutes on May 21.",
+                "lean_prosecutor": True,
+                "notes": "Same day as the deposit. The man has not been identified.",
+            },
+            {
+                "id": "E7_NO_BUSINESS_RECORD",
+                "title": "Ivo Maras's Business Records",
+                "public_text": "Ivo Maras's machinery company has filed no sales for two years, and there is no invoice or contract matching the 40,000 euro payment.",
+                "lean_prosecutor": True,
+                "notes": "Undercuts the 'business payment' explanation.",
+            },
+            {
+                "id": "E8_REVIEW_PANEL",
+                "title": "Independent Video Review",
+                "public_text": "A panel of three retired referees reviewed both decisions. Two of three called the disallowed goal 'defensible'; two of three called the penalty 'soft but within the rules'.",
+                "lean_prosecutor": False,
+                "notes": "The calls can be defended on football grounds alone.",
+            },
+        ],
+
+        questions_pool=[
+            "Why did you decline the VAR review on the disallowed goal?",
+            "What was said in the three calls with that unregistered number?",
+            "Who did you meet in the hotel lobby on May 21?",
+            "Did you know about the 40,000 euros deposited into your brother-in-law's account?",
+            "Why would Ivo withdraw almost all of it in cash the day after the final?",
+            "In 400 matches, how often have you declined a VAR review on a goal?",
+            "The bets were on the exact score you produced. How do you explain that?",
+            "If both calls were correct, why do you think the integrity unit referred you?",
+        ],
+
+        witnesses={
+            "PROSECUTOR": [
+                {
+                    "id": "W_P1",
+                    "name": "Stefan Ruud - VAR Official",
+                    "description": "Was in the video room for the final and requested the review she declined.",
+                    "questions": [
+                        {
+                            "id": "W_P1_Q1",
+                            "text": "What did you see on the disallowed goal?",
+                            "pro": "A clean goal. Shoulder to shoulder, well within the rules. I asked for a review because it was obvious.",
+                            "anti": "There was contact before the shot. I wanted a second look, but I wouldn't call it a clear error either way.",
+                        },
+                        {
+                            "id": "W_P1_Q2",
+                            "text": "How did she respond to your review request?",
+                            "pro": "She cut me off - 'I've seen it, decision stands' - before I'd finished. No referee has ever done that to me on a goal in a final.",
+                            "anti": "Calmly. She said she had a clear view and was confident. Referees are allowed to do that.",
+                        },
+                        {
+                            "id": "W_P1_Q3",
+                            "text": "Had you ever doubted her integrity before?",
+                            "pro": "Not before. But looking back, the key calls in her last three big matches all went the way the odd bets did.",
+                            "anti": "Never. Before this I'd have said she was the most honest referee I've worked with.",
+                        },
+                    ],
+                },
+                {
+                    "id": "W_P2",
+                    "name": "Hana Brezic - Betting Integrity Analyst",
+                    "description": "Monitors betting markets for the federation; flagged the final.",
+                    "questions": [
+                        {
+                            "id": "W_P2_Q1",
+                            "text": "What was unusual about the betting on the final?",
+                            "pro": "Around 300 new accounts bet on 1-0 Rovers in three days - a market that's normally dead. That pattern only shows up when someone knows the result.",
+                            "anti": "There was a spike, but final-week spikes happen. And 1-0 is the most common cup final score there is.",
+                        },
+                        {
+                            "id": "W_P2_Q2",
+                            "text": "Can you link the bets to the referee?",
+                            "pro": "The accounts trace back to the same syndicate whose number is on her phone. That's the link.",
+                            "anti": "Directly? No. I can link the bets to the syndicate, not to her.",
+                        },
+                        {
+                            "id": "W_P2_Q3",
+                            "text": "Have you seen this pattern before?",
+                            "pro": "Yes - in two earlier fixing cases, both proven. It's a fingerprint.",
+                            "anti": "Sometimes it's just a tip that goes viral on a forum. Not every spike is a fix.",
+                        },
+                    ],
+                },
+                {
+                    "id": "W_P3",
+                    "name": "Ivo Maras - Brother-in-Law",
+                    "description": "The 40,000 euros went into his account. Testifying under subpoena.",
+                    "questions": [
+                        {
+                            "id": "W_P3_Q1",
+                            "text": "Where did the 40,000 euros come from?",
+                            "pro": "A man I'd never met. Mira gave him my account number - she said it was safer than using hers.",
+                            "anti": "A business payment. I sell used machinery. It had nothing to do with Mira.",
+                        },
+                        {
+                            "id": "W_P3_Q2",
+                            "text": "What did you do with the cash you withdrew?",
+                            "pro": "Gave most of it to Mira in an envelope at her flat. I kept two thousand for my trouble.",
+                            "anti": "Paid suppliers. Cash is how that trade works. Mira never saw a cent.",
+                        },
+                        {
+                            "id": "W_P3_Q3",
+                            "text": "Did Mira talk to you about the final beforehand?",
+                            "pro": "She said, 'After Saturday, we're even for the wedding money.' I didn't ask what she meant.",
+                            "anti": "Only that she was nervous - it was her first cup final. Normal stuff.",
+                        },
+                    ],
+                },
+            ],
+            "DEFENDANT": [
+                {
+                    "id": "W_D1",
+                    "name": "Gareth Owusu - Retired Referee",
+                    "description": "Sat on the independent panel that reviewed the match footage.",
+                    "questions": [
+                        {
+                            "id": "W_D1_Q1",
+                            "text": "Was disallowing the goal a reasonable call?",
+                            "pro": "Yes. From the referee's angle the push looks clear. Two of our three panelists called it defensible.",
+                            "anti": "Personally I thought it was a goal. I was the one panelist who voted against her.",
+                        },
+                        {
+                            "id": "W_D1_Q2",
+                            "text": "Was the penalty a reasonable call?",
+                            "pro": "Soft, but there was contact. I've seen that given a hundred times.",
+                            "anti": "That's not a penalty in a final. You let that go nine times out of ten.",
+                        },
+                        {
+                            "id": "W_D1_Q3",
+                            "text": "Is declining a VAR review unusual?",
+                            "pro": "No. About one in twelve requests are declined. Confident referees do it all the time.",
+                            "anti": "On a goal in a cup final? That's rare. I never did it once in my career.",
+                        },
+                    ],
+                },
+                {
+                    "id": "W_D2",
+                    "name": "Lukas Brenner - Referee Assessor",
+                    "description": "Has graded Kovac's matches for eight years.",
+                    "questions": [
+                        {
+                            "id": "W_D2_Q1",
+                            "text": "How would you describe her refereeing over the years?",
+                            "pro": "Consistently excellent. Top five three seasons running. Nothing in her history hints at anything like this.",
+                            "anti": "Very good, though she's always been decisive to a fault. She hates being second-guessed.",
+                        },
+                        {
+                            "id": "W_D2_Q2",
+                            "text": "Did anything change in her recent matches?",
+                            "pro": "Nothing. Her last ten assessments were all above average.",
+                            "anti": "Her last few matches had more contested big calls than usual. I noted it at the time.",
+                        },
+                        {
+                            "id": "W_D2_Q3",
+                            "text": "Do referees get contacted by strangers?",
+                            "pro": "Constantly - journalists, agents, cranks. Most of us get odd calls from unknown numbers. It means nothing on its own.",
+                            "anti": "Sometimes, but we're told to report every approach. She never reported one.",
+                        },
+                    ],
+                },
+                {
+                    "id": "W_D3",
+                    "name": "Petra Kovac - Defendant's Sister",
+                    "description": "Married to Ivo Maras; knows the family's finances.",
+                    "questions": [
+                        {
+                            "id": "W_D3_Q1",
+                            "text": "Did Mira lend you and Ivo money for your wedding?",
+                            "pro": "No - our parents paid for the wedding. There's no debt between Ivo and Mira.",
+                            "anti": "Yes, she lent us about 30,000 two years ago. Ivo never paid it back.",
+                        },
+                        {
+                            "id": "W_D3_Q2",
+                            "text": "Where did the 40,000 euros come from?",
+                            "pro": "Ivo's business. He sells used machinery and gets paid in lumps. It's how he's always worked.",
+                            "anti": "I honestly don't know. Ivo's been secretive about money this year.",
+                        },
+                        {
+                            "id": "W_D3_Q3",
+                            "text": "How did Mira seem in the days before the final?",
+                            "pro": "Nervous and excited - it was the biggest match of her life. Nothing more.",
+                            "anti": "Jumpy. She kept checking her phone and stepping out of the room to take calls.",
+                        },
+                    ],
+                },
+            ],
+        },
+    ),
 ]
 
 
