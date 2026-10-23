@@ -12,6 +12,7 @@ extends Control
 @onready var witness_value: Label = $Margin/VBox/SettingsPanel/WitnessBiasRow/WitnessBiasValue
 @onready var start_btn: Button   = $Margin/VBox/StartBtn
 @onready var leave_btn: Button   = $Margin/VBox/LeaveBtn
+@onready var character_btn: Button = $Margin/VBox/CharacterBtn
 
 const ROLES := ["JUDGE", "PROSECUTOR", "DEFENDANT"]
 const SEAT_NODE := {"JUDGE": "JudgeSeat", "PROSECUTOR": "ProsecutorSeat", "DEFENDANT": "DefendantSeat"}
@@ -21,6 +22,7 @@ func _ready() -> void:
 	for role in ROLES:
 		var base := $Margin/VBox/Seats.get_node(SEAT_NODE[role]).get_node("VBox")
 		_seats[role] = {
+			"portrait": base.get_node("Portrait"),
 			"occupant": base.get_node("Occupant"),
 			"ready": base.get_node("Ready"),
 			"btn": base.get_node("SeatBtn"),
@@ -34,6 +36,10 @@ func _ready() -> void:
 	witness_slider.value_changed.connect(_on_witness_bias_changed)
 	start_btn.pressed.connect(func(): NetworkManager.send("START_GAME", {}))
 	leave_btn.pressed.connect(_on_leave_pressed)
+	character_btn.pressed.connect(func():
+		GameState.character_return = "lobby"
+		SceneRouter.goto("character")
+	)
 
 	room_id_value.text = GameState.room_code
 	if not GameState.last_player_list.is_empty():
@@ -100,6 +106,7 @@ func _render(p: Dictionary) -> void:
 		var seat = _seats[role]
 		if by_role.has(role):
 			var occ = by_role[role]
+			seat["portrait"].texture = Characters.texture_for_appearance(occ.get("appearance", {}))
 			seat["occupant"].text = str(occ.get("username", "?"))
 			seat["ready"].text = "✓ Ready" if occ.get("ready", false) else "not ready"
 			if GameState.role == role:
@@ -109,6 +116,7 @@ func _render(p: Dictionary) -> void:
 				seat["btn"].text = "Taken"
 				seat["btn"].disabled = true
 		else:
+			seat["portrait"].texture = null
 			seat["occupant"].text = "Empty"
 			seat["ready"].text = " "
 			# can't take a new seat while readied in another

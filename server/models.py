@@ -25,6 +25,7 @@ class Player:
     username: str
     role: Optional[Role] = None
     ready: bool = False
+    appearance: Dict = field(default_factory=lambda: {"preset": 0})   # cosmetic only
     ws: any = None
 
 @dataclass

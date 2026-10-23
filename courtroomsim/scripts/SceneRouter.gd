@@ -8,6 +8,7 @@ const SCENES := {
 	"boot":        "res://scenes/Boot.tscn",
 	"menu":        "res://scenes/MainMenu.tscn",
 	"play":        "res://scenes/Play.tscn",
+	"character":   "res://scenes/CharacterCreate.tscn",
 	"lobby":       "res://scenes/lobby.tscn",
 	"role_reveal": "res://scenes/RoleRevealScreen.tscn",
 	"game":        "res://scenes/GameScreen.tscn",

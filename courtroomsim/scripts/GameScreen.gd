@@ -65,6 +65,10 @@ func _ready() -> void:
 	judge_panel.setup("JUDGE",     GameState.players_by_role.get("JUDGE", "—"))
 	defendant_panel.setup("DEFENDANT", GameState.players_by_role.get("DEFENDANT", "—"))
 	prosecutor_panel.setup("PROSECUTOR", GameState.players_by_role.get("PROSECUTOR", "—"))
+	for pair in [["JUDGE", judge_panel], ["DEFENDANT", defendant_panel], ["PROSECUTOR", prosecutor_panel]]:
+		var tex := Characters.texture_for_appearance(GameState.appearance_by_role.get(pair[0], {}))
+		if tex:
+			pair[1].set_texture(tex)
 
 	_style_panel(left_panel)
 

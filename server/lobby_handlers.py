@@ -11,6 +11,20 @@ from net import (
 )
 
 MAX_PLAYERS = 3
+MAX_PRESETS = 4   # keep in sync with PRESETS in courtroomsim/scripts/Characters.gd
+
+
+def sanitize_appearance(raw) -> dict:
+    """Cosmetic appearance from the client; anything invalid falls back to preset 0."""
+    preset = 0
+    if isinstance(raw, dict):
+        try:
+            preset = int(raw.get("preset", 0))
+        except (TypeError, ValueError):
+            preset = 0
+    if not 0 <= preset < MAX_PRESETS:
+        preset = 0
+    return {"preset": preset}
 
 _ROLE_ROTATION = {"JUDGE": "PROSECUTOR", "PROSECUTOR": "DEFENDANT", "DEFENDANT": "JUDGE"}
 
@@ -31,7 +45,10 @@ async def handle_create_room(ws, client_id: str, payload: dict):
 
     room = rooms.create_room(name, password, is_public)
     room.host_id = client_id
-    room.players[client_id] = Player(id=client_id, username=username, ws=ws)
+    room.players[client_id] = Player(
+        id=client_id, username=username, ws=ws,
+        appearance=sanitize_appearance(payload.get("appearance")),
+    )
     CLIENT_ROOMS[client_id] = room.room_id
     print(f"[CREATE] {username} created '{name}' ({room.room_id}) public={is_public} pw={bool(password)}")
 
@@ -70,7 +87,10 @@ async def handle_join_room(ws, client_id: str, payload: dict):
     if client_id in CLIENT_ROOMS and CLIENT_ROOMS[client_id] != room_id:
         await remove_player_from_room(client_id)
 
-    room.players[client_id] = Player(id=client_id, username=username, ws=ws)
+    room.players[client_id] = Player(
+        id=client_id, username=username, ws=ws,
+        appearance=sanitize_appearance(payload.get("appearance")),
+    )
     CLIENT_ROOMS[client_id] = room_id
     if room.host_id is None:
         room.host_id = client_id
@@ -94,6 +114,20 @@ async def handle_set_ready(ws, client_id: str, payload: dict):
     if player is None:
         return
     player.ready = bool(payload.get("ready", False))
+    await broadcast_player_list(room)
+
+
+async def handle_set_appearance(ws, client_id: str, payload: dict):
+    if client_id not in CLIENT_ROOMS:
+        return
+    room = rooms.get_room(CLIENT_ROOMS[client_id])
+    if room is None or client_id not in room.players:
+        return
+    # cosmetic changes only between games, so the courtroom never changes mid-trial
+    if room.room_status != "LOBBY":
+        await send(ws, "ERROR", {"reason": "NOT_IN_LOBBY"})
+        return
+    room.players[client_id].appearance = sanitize_appearance(payload.get("appearance"))
     await broadcast_player_list(room)
 
 

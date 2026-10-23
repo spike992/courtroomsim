@@ -52,6 +52,7 @@ func _on_create() -> void:
 		return
 	NetworkManager.send("CREATE_ROOM", {
 		"username": GameState.username,
+		"appearance": GameState.appearance(),
 		"name": rname,
 		"password": pw_input.text,
 		"is_public": public_toggle.button_pressed,
@@ -66,6 +67,7 @@ func _on_join_id() -> void:
 	NetworkManager.send("JOIN_ROOM", {
 		"room_id": rid,
 		"username": GameState.username,
+		"appearance": GameState.appearance(),
 		"password": join_pw_input.text,
 	})
 	status.text = "Joining..."
@@ -112,6 +114,7 @@ func _on_join_selected() -> void:
 	NetworkManager.send("JOIN_ROOM", {
 		"room_id": _selected_id,
 		"username": GameState.username,
+		"appearance": GameState.appearance(),
 		"password": sel_pw.text,
 	})
 	status.text = "Joining..."

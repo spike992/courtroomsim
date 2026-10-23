@@ -68,6 +68,9 @@ async def ws_endpoint(ws: WebSocket):
             if mtype == "SET_READY":
                 await lobby_handlers.handle_set_ready(ws, client_id, payload)
 
+            if mtype == "SET_APPEARANCE":
+                await lobby_handlers.handle_set_appearance(ws, client_id, payload)
+
             if mtype == "LEAVE_ROOM":
                 await lobby_handlers.handle_leave_room(ws, client_id)
 

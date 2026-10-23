@@ -22,6 +22,14 @@ var witness_bias: int = 50            # lobby setting (0-100)
 var my_witnesses: Array = []          # this player's callable roster (stripped)
 var witness_turn: String = ""         # whose turn to call: PROSECUTOR / DEFENDANT / ""
 
+# character (cosmetic)
+var character: int = 0                  # chosen preset id (see Characters.gd)
+var appearance_by_role: Dictionary = {} # role -> appearance dict, for the courtroom panels
+var character_return: String = "menu"   # scene the character screen goes back to
+
+func appearance() -> Dictionary:
+	return {"preset": character}
+
 # persisted player profile
 const PROFILE_PATH := "user://profile.cfg"
 
@@ -29,8 +37,10 @@ func load_profile() -> void:
 	var cfg := ConfigFile.new()
 	if cfg.load(PROFILE_PATH) == OK:
 		username = str(cfg.get_value("profile", "username", ""))
+		character = Characters.clamp_id(cfg.get_value("profile", "character", 0))
 
 func save_profile() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("profile", "username", username)
+	cfg.set_value("profile", "character", character)
 	cfg.save(PROFILE_PATH)

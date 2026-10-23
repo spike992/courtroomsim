@@ -14,10 +14,12 @@ func _on_message(msg: Dictionary) -> void:
 		"PLAYER_LIST_UPDATE":
 			GameState.last_player_list = p
 			GameState.players_by_role.clear()
+			GameState.appearance_by_role.clear()
 			for player in p.get("players", []):
 				var r = player.get("role")
 				if r != null and r != "":
 					GameState.players_by_role[r] = player.get("username", "?")
+					GameState.appearance_by_role[r] = player.get("appearance", {})
 
 		"ROLE_ASSIGN":
 			GameState.role = p.get("role", "")

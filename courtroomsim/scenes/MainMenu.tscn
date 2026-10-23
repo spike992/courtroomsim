@@ -38,6 +38,13 @@ layout_mode = 2
 theme_override_constants/separation = 8
 alignment = 1
 
+[node name="Portrait" type="TextureRect" parent="Center/VBox/NameRow"]
+texture_filter = 1
+custom_minimum_size = Vector2(32, 48)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
 [node name="NameLabel" type="Label" parent="Center/VBox/NameRow"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.7, 0.7, 0.8, 1)
@@ -55,6 +62,11 @@ layout_mode = 2
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 text = "Play"
+
+[node name="CharacterBtn" type="Button" parent="Center/VBox"]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+text = "Character"
 
 [node name="HowToBtn" type="Button" parent="Center/VBox"]
 custom_minimum_size = Vector2(0, 44)
