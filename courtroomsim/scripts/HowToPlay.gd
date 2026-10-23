@@ -1,0 +1,77 @@
+extends Control
+## How to Play: a short paged guide — overview + one page per role.
+
+@onready var page_title: Label     = $Center/VBox/PageTitle
+@onready var body: RichTextLabel   = $Center/VBox/Body
+@onready var page_num: Label       = $Center/VBox/Nav/PageNum
+@onready var prev_btn: Button      = $Center/VBox/Nav/PrevBtn
+@onready var next_btn: Button      = $Center/VBox/Nav/NextBtn
+@onready var back_btn: Button      = $Center/VBox/BackBtn
+
+var _page := 0
+var _pages := []
+
+func _ready() -> void:
+	_pages = [
+		{
+			"title": "How to Play", "color": "e8e4d8",
+			"body": "[b]Court of Lies[/b] is a 3-player courtroom game. One of you is the "
+				+ "[color=#3b82f6]Judge[/color], one the [color=#ef4444]Prosecutor[/color], one the "
+				+ "[color=#22c55e]Defendant[/color].\n\n"
+				+ "Each case has a hidden truth — GUILTY or NOT GUILTY. You each get different private "
+				+ "information. Argue it out through the phases:\n\n"
+				+ "• [b]Opening[/b] — each side states its case\n"
+				+ "• [b]Evidence[/b] — reveal evidence\n"
+				+ "• [b]Witnesses[/b] — each side calls one witness and asks 3 questions\n"
+				+ "• [b]Debate[/b] — free argument; the judge may ask questions\n"
+				+ "• [b]Verdict[/b] — the judge decides\n\n"
+				+ "The judge is scored on whether the verdict matches the real truth."
+		},
+		{
+			"title": "The Judge", "color": "3b82f6",
+			"body": "You run the trial and decide the outcome.\n\n"
+				+ "• You see the [b]public[/b] case file, not either side's secrets.\n"
+				+ "• Use [b]Advance[/b] to move the trial through its phases.\n"
+				+ "• In Debate you can ask the suggested questions and weigh both arguments.\n"
+				+ "• Finally you deliver [b]GUILTY[/b] or [b]NOT GUILTY[/b].\n\n"
+				+ "You win by reaching the [b]true[/b] verdict — not just the better-argued one. "
+				+ "Watch for a story that's too clean."
+		},
+		{
+			"title": "The Prosecutor", "color": "ef4444",
+			"body": "You argue that the defendant is [b]guilty[/b].\n\n"
+				+ "• You have a [b]private brief[/b]: the strongest attacks and the weaknesses to avoid.\n"
+				+ "• Reveal evidence that builds your timeline and motive.\n"
+				+ "• In the Witness phase you call [b]one[/b] of your witnesses and ask [b]3[/b] questions.\n"
+				+ "• Each answer is a gamble: the witness helps or hurts you based on the room's "
+				+ "[b]witness bias[/b] setting.\n\n"
+				+ "Close every escape route the defense opens."
+		},
+		{
+			"title": "The Defendant", "color": "22c55e",
+			"body": "You argue that you are [b]not guilty[/b].\n\n"
+				+ "• Your [b]private brief[/b] has your alibi, its holes, and alternate suspects.\n"
+				+ "• You don't have to prove innocence — just keep [b]reasonable doubt[/b] alive.\n"
+				+ "• In the Witness phase you call [b]one[/b] witness and ask [b]3[/b] questions "
+				+ "(same bias gamble as the prosecution).\n\n"
+				+ "Point at who else had motive, and never oversell a shaky alibi."
+		},
+	]
+
+	prev_btn.pressed.connect(func(): _go(-1))
+	next_btn.pressed.connect(func(): _go(1))
+	back_btn.pressed.connect(func(): SceneRouter.goto("menu"))
+	_render()
+
+func _go(delta: int) -> void:
+	_page = clampi(_page + delta, 0, _pages.size() - 1)
+	_render()
+
+func _render() -> void:
+	var pg: Dictionary = _pages[_page]
+	page_title.text = pg["title"]
+	page_title.add_theme_color_override("font_color", Color("#" + str(pg["color"])))
+	body.text = pg["body"]
+	page_num.text = "%d / %d" % [_page + 1, _pages.size()]
+	prev_btn.disabled = _page == 0
+	next_btn.disabled = _page == _pages.size() - 1

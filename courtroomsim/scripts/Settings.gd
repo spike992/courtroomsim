@@ -38,7 +38,7 @@ func _init_slider(slider: HSlider, val: Label, value: float, bus: String) -> voi
 	val.text = "%d%%" % int(slider.value)
 	slider.value_changed.connect(func(v):
 		val.text = "%d%%" % int(v)
-		var lin := v / 100.0
+		var lin: float = v / 100.0
 		match bus:
 			"Master": AppConfig.master = lin
 			"Music": AppConfig.music = lin

@@ -23,6 +23,10 @@ NetworkManager="*uid://dkad383leoo8w"
 GameState="*uid://cvjea4c2h6802"
 SceneRouter="*res://scripts/SceneRouter.gd"
 
+[gui]
+
+theme/custom="res://ui/theme.tres"
+
 [physics]
 
 3d/physics_engine="Jolt Physics"
