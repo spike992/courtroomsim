@@ -1,6 +1,7 @@
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 import uuid
 import random
+import time
 
 import rooms
 import lobby_handlers
@@ -17,6 +18,9 @@ from cases import get_random_case, get_case, case_view_for_role, get_witness
 
 
 app = FastAPI()
+
+# minimum reading time before the judge can leave the BRIEFING phase
+BRIEFING_MIN_SECONDS = 20
 
 
 # --------------------------------------------------
@@ -194,7 +198,9 @@ async def ws_endpoint(ws: WebSocket):
                 room.last_case_id = case.case_id
                 room.room_status = "IN_GAME"
 
-                room.phase = "OPENING"
+                # everyone reads their case file first; the judge starts the trial
+                room.phase = "BRIEFING"
+                room.briefing_started = time.monotonic()
                 room.openings = {}
                 room.witness_turn = None
                 room.witnesses_called = {}
@@ -217,7 +223,7 @@ async def ws_endpoint(ws: WebSocket):
                 for p in room.players.values():
                     await p.ws.send_json({
                         "type": "PHASE_CHANGE",
-                        "payload": {"phase": "OPENING"}
+                        "payload": {"phase": "BRIEFING"}
                     })
 
             #-----------------------------
@@ -458,7 +464,18 @@ async def ws_endpoint(ws: WebSocket):
                         await broadcast(room, "PHASE_CHANGE", {"phase": "DEBATE"})
                         continue
 
+                # give everyone time to read the case file before the trial
+                if room.phase == "BRIEFING":
+                    elapsed = time.monotonic() - room.briefing_started
+                    if elapsed < BRIEFING_MIN_SECONDS:
+                        await ws.send_json({
+                            "type": "ERROR",
+                            "payload": {"reason": "TOO_EARLY"}
+                        })
+                        continue
+
                 next_phase = {
+                    "BRIEFING": "OPENING",
                     "OPENING": "EVIDENCE",
                     "EVIDENCE": "WITNESS",
                     "DEBATE": "VERDICT",

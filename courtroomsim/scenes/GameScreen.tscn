@@ -229,6 +229,71 @@ theme_override_constants/separation = 6
 layout_mode = 2
 theme_override_constants/separation = 4
 
+[node name="BriefingOverlay" type="ColorRect" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.04, 0.04, 0.07, 0.97)
+
+[node name="Margin" type="MarginContainer" parent="BriefingOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_constants/margin_left = 80
+theme_override_constants/margin_top = 32
+theme_override_constants/margin_right = 80
+theme_override_constants/margin_bottom = 28
+
+[node name="VBox" type="VBoxContainer" parent="BriefingOverlay/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Title" type="Label" parent="BriefingOverlay/Margin/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 30
+text = "CASE BRIEFING"
+
+[node name="Sub" type="Label" parent="BriefingOverlay/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7, 0.7, 0.8, 1)
+text = ""
+autowrap_mode = 2
+
+[node name="CaseText" type="RichTextLabel" parent="BriefingOverlay/Margin/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_colors/default_color = Color(0.86, 0.86, 0.9, 1)
+theme_override_font_sizes/normal_font_size = 15
+theme_override_font_sizes/bold_font_size = 15
+bbcode_enabled = true
+
+[node name="Footer" type="HBoxContainer" parent="BriefingOverlay/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Countdown" type="Label" parent="BriefingOverlay/Margin/VBox/Footer"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.85, 0.75, 0.45, 1)
+text = ""
+
+[node name="BeginBtn" type="Button" parent="BriefingOverlay/Margin/VBox/Footer"]
+custom_minimum_size = Vector2(200, 44)
+layout_mode = 2
+disabled = true
+text = "Begin the Trial"
+
+[node name="Tip" type="Label" parent="BriefingOverlay/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.55, 0.55, 0.62, 1)
+theme_override_font_sizes/font_size = 13
+text = "“You don't have to follow the case file word for word — roleplay it. A convincing performance beats a perfect script.”"
+horizontal_alignment = 1
+autowrap_mode = 2
+
 [node name="PhaseBanner" type="Label" parent="."]
 visible = false
 layout_mode = 1

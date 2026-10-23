@@ -27,6 +27,12 @@ extends Control
 @onready var intro_vs: Label                 = $IntroOverlay/Center/VBox/VsLabel
 @onready var intro_title: Label              = $IntroOverlay/Center/VBox/TitleLabel
 @onready var intro_role: Label               = $IntroOverlay/Center/VBox/RoleLabel
+@onready var briefing_overlay: ColorRect     = $BriefingOverlay
+@onready var briefing_title: Label           = $BriefingOverlay/Margin/VBox/Title
+@onready var briefing_sub: Label             = $BriefingOverlay/Margin/VBox/Sub
+@onready var briefing_text: RichTextLabel    = $BriefingOverlay/Margin/VBox/CaseText
+@onready var briefing_countdown: Label       = $BriefingOverlay/Margin/VBox/Footer/Countdown
+@onready var begin_btn: Button               = $BriefingOverlay/Margin/VBox/Footer/BeginBtn
 
 const ROLE_COLOR := {
 	"JUDGE": "3b82f6", "PROSECUTOR": "ef4444", "DEFENDANT": "22c55e"
@@ -38,8 +44,11 @@ const ROLE_FULL := {
 	"JUDGE": "YOU ARE THE JUDGE", "PROSECUTOR": "YOU ARE THE PROSECUTOR", "DEFENDANT": "YOU ARE THE DEFENDANT"
 }
 const PHASE_TITLE := {
-	"EVIDENCE": "Evidence", "WITNESS": "Witnesses", "DEBATE": "Debate", "VERDICT": "The Verdict"
+	"OPENING": "Opening Statements", "EVIDENCE": "Evidence", "WITNESS": "Witnesses",
+	"DEBATE": "Debate", "VERDICT": "The Verdict"
 }
+# must match BRIEFING_MIN_SECONDS on the server
+const BRIEFING_MIN := 20
 const STANCE_COLOR := {
 	"PRO": "22c55e", "ANTI": "ef4444"
 }
@@ -49,6 +58,7 @@ var _called_this_turn: bool = false
 var _intro_played: bool = false
 var _type_queue: Array = []   # pending witness answers to type out, one at a time
 var _typing: bool = false
+var _briefing_token: int = 0   # bumps to cancel a stale countdown
 
 func _ready() -> void:
 	_load_background()
@@ -75,6 +85,8 @@ func _ready() -> void:
 	witness_area.visible = false
 	phase_banner.visible = false
 	intro_overlay.visible = false
+	briefing_overlay.visible = false
+	begin_btn.pressed.connect(_on_begin_trial)
 
 	NetworkManager.message_received.connect(_on_message)
 
@@ -95,9 +107,12 @@ func _set_phase(phase: String) -> void:
 	input.editable        = true
 	input.text            = ""
 	witness_area.visible  = false
+	briefing_overlay.visible = false
 	advance_btn.text      = "Advance Phase →"
 
 	match phase:
+		"BRIEFING":
+			_show_briefing()
 		"OPENING":
 			input_area.visible  = not is_judge
 			submit_btn.text     = "Submit Opening"
@@ -122,12 +137,12 @@ func _set_phase(phase: String) -> void:
 			if not is_judge:
 				_append_log("", "COURT", "Waiting for the judge to deliver a verdict...")
 
-	# feel: the case intro plays once at OPENING; other phases get a banner
-	if phase == "OPENING":
-		if not _intro_played:
-			_intro_played = true
-			_play_intro()
-	else:
+	# feel: the case intro plays once when the round starts (over the briefing);
+	# every later phase gets a banner
+	if (phase == "BRIEFING" or phase == "OPENING") and not _intro_played:
+		_intro_played = true
+		_play_intro()
+	elif phase != "BRIEFING":
 		_show_banner(PHASE_TITLE.get(phase, phase.replace("_", " ")))
 
 func _on_submit() -> void:
@@ -188,6 +203,10 @@ func _on_message(msg: Dictionary) -> void:
 			_on_witness_response(p)
 		"WITNESS_DISMISSED":
 			_on_witness_dismissed(p)
+		"ERROR":
+			if p.get("reason", "") == "TOO_EARLY" and GameState.current_phase == "BRIEFING":
+				begin_btn.disabled = false
+				briefing_countdown.text = "Give everyone a few more seconds..."
 
 # --------------------------------------------------
 # WITNESS PHASE
@@ -295,6 +314,55 @@ func _clear_children(node: Node) -> void:
 		c.queue_free()
 
 # --------------------------------------------------
+# CASE BRIEFING (reading time before the trial)
+# --------------------------------------------------
+
+func _show_briefing() -> void:
+	var is_judge := GameState.role == "JUDGE"
+	briefing_overlay.visible = true
+	briefing_title.text = "CASE BRIEFING  —  %s" % str(GameState.case_payload.get("title", ""))
+	briefing_sub.text = (
+		"Read the case file. Begin the trial once everyone has had a chance to read." if is_judge
+		else "Read your case file carefully. The trial begins when the judge is ready."
+	)
+	briefing_text.clear()
+	_populate_case_rtl(briefing_text, GameState.case_payload)
+	_append_witness_roster(briefing_text)
+	begin_btn.visible = is_judge
+	begin_btn.disabled = true
+	_run_briefing_countdown()
+
+func _run_briefing_countdown() -> void:
+	_briefing_token += 1
+	var token := _briefing_token
+	var is_judge := GameState.role == "JUDGE"
+	var left := BRIEFING_MIN
+	while left > 0:
+		if token != _briefing_token or GameState.current_phase != "BRIEFING":
+			return
+		briefing_countdown.text = ("You can begin in %ds" if is_judge else "Reading time: %ds") % left
+		await get_tree().create_timer(1.0).timeout
+		left -= 1
+	if token != _briefing_token or GameState.current_phase != "BRIEFING":
+		return
+	if is_judge:
+		briefing_countdown.text = "Ready when you are."
+		begin_btn.disabled = false
+	else:
+		briefing_countdown.text = "Waiting for the judge to begin the trial..."
+
+func _on_begin_trial() -> void:
+	begin_btn.disabled = true
+	NetworkManager.send("ADVANCE_PHASE", {})
+
+func _append_witness_roster(rtl: RichTextLabel) -> void:
+	if GameState.my_witnesses.is_empty():
+		return
+	rtl.append_text("\n[b]YOUR WITNESSES[/b]  [color=#9ca3af](you may call one)[/color]\n")
+	for w in GameState.my_witnesses:
+		rtl.append_text("  [b]%s[/b] — %s\n" % [str(w.get("name", "")), str(w.get("description", ""))])
+
+# --------------------------------------------------
 # FEEL: phase banner + case intro + typewriter
 # --------------------------------------------------
 
@@ -396,18 +464,22 @@ func _populate_case_rtl(rtl: RichTextLabel, payload: Dictionary) -> void:
 	for key in public_s:
 		var val = public_s[key]
 		if val is Dictionary or val is Array:
-			rtl.append_text("  [b]%s:[/b]\n%s" % [key, _fmt_nested(val, 2)])
+			rtl.append_text("  [b]%s:[/b]\n%s" % [_pretty(key), _fmt_nested(val, 2)])
 		else:
-			rtl.append_text("  [b]%s:[/b] %s\n" % [key, str(val)])
+			rtl.append_text("  [b]%s:[/b] %s\n" % [_pretty(key), str(val)])
 	var priv = payload.get("private", {})
 	if not priv.is_empty():
 		rtl.append_text("\n[b]YOUR PRIVATE INFO[/b]\n")
 		for key in priv:
 			var val = priv[key]
 			if val is Dictionary or val is Array:
-				rtl.append_text("  [b]%s:[/b]\n%s" % [key, _fmt_nested(val, 2)])
+				rtl.append_text("  [b]%s:[/b]\n%s" % [_pretty(key), _fmt_nested(val, 2)])
 			else:
-				rtl.append_text("  [b]%s:[/b] %s\n" % [key, str(val)])
+				rtl.append_text("  [b]%s:[/b] %s\n" % [_pretty(key), str(val)])
+
+# "time_window" -> "Time Window"
+func _pretty(key) -> String:
+	return str(key).replace("_", " ").capitalize()
 
 func _fmt_nested(obj, indent: int) -> String:
 	var pad := "  ".repeat(indent)
@@ -416,9 +488,9 @@ func _fmt_nested(obj, indent: int) -> String:
 		for key in obj:
 			var val = obj[key]
 			if val is Dictionary or val is Array:
-				out += "%s[b]%s:[/b]\n%s" % [pad, key, _fmt_nested(val, indent + 1)]
+				out += "%s[b]%s:[/b]\n%s" % [pad, _pretty(key), _fmt_nested(val, indent + 1)]
 			else:
-				out += "%s- %s: %s\n" % [pad, key, str(val)]
+				out += "%s- %s: %s\n" % [pad, _pretty(key), str(val)]
 	elif obj is Array:
 		for item in obj:
 			if item is Dictionary or item is Array:

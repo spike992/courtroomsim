@@ -10,6 +10,7 @@ class Role(str, Enum):
 
 class Phase(str, Enum):
     INIT = "INIT"
+    BRIEFING = "BRIEFING"
     OPENING = "OPENING"
     EVIDENCE = "EVIDENCE"
     WITNESS = "WITNESS"
@@ -39,6 +40,7 @@ class GameRoom:
     host_id: str | None = None
     case_id: str | None = None
     last_case_id: str | None = None     # avoid repeating the case on a rematch
+    briefing_started: float = 0.0       # monotonic time the BRIEFING phase began
     voice_chat_enabled: bool = False
     openings: Dict[str, str] = field(default_factory=dict)   # role -> text
     evidence: List[Dict] = field(default_factory=list)        # submitted evidence cards
