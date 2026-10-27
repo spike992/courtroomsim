@@ -21,9 +21,28 @@ static func clamp_id(id) -> int:
 static func preset_name(id) -> String:
 	return PRESETS[clamp_id(id)]["name"]
 
+static var _cache := {}   # path -> trimmed texture
+
+## The preset's texture, cropped to the drawn pixels. Artists can draw on any
+## canvas size; the transparent margin is ignored so the character fills its slot.
 static func texture_for(id) -> Texture2D:
 	var path: String = PRESETS[clamp_id(id)]["path"]
-	return load(path) if ResourceLoader.exists(path) else null
+	if _cache.has(path):
+		return _cache[path]
+	if not ResourceLoader.exists(path):
+		return null
+	var tex: Texture2D = load(path)
+	var out: Texture2D = tex
+	var img := tex.get_image()
+	if img:
+		var used := img.get_used_rect()
+		if used.size.x > 0 and used.size != img.get_size():
+			var atlas := AtlasTexture.new()
+			atlas.atlas = tex
+			atlas.region = Rect2(used)
+			out = atlas
+	_cache[path] = out
+	return out
 
 ## Texture for an appearance dict as sent by the server ({"preset": n}).
 static func texture_for_appearance(appearance) -> Texture2D:

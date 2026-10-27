@@ -28,11 +28,12 @@ extends Control
 @onready var intro_title: Label              = $IntroOverlay/Center/VBox/TitleLabel
 @onready var intro_role: Label               = $IntroOverlay/Center/VBox/RoleLabel
 @onready var briefing_overlay: ColorRect     = $BriefingOverlay
-@onready var briefing_title: Label           = $BriefingOverlay/Margin/VBox/Title
-@onready var briefing_sub: Label             = $BriefingOverlay/Margin/VBox/Sub
-@onready var briefing_text: RichTextLabel    = $BriefingOverlay/Margin/VBox/CaseText
-@onready var briefing_countdown: Label       = $BriefingOverlay/Margin/VBox/Footer/Countdown
-@onready var begin_btn: Button               = $BriefingOverlay/Margin/VBox/Footer/BeginBtn
+@onready var briefing_title: Label           = $BriefingOverlay/Board/Paper/Margin/VBox/Title
+@onready var briefing_sub: Label             = $BriefingOverlay/Board/Paper/Margin/VBox/Sub
+@onready var briefing_text: RichTextLabel    = $BriefingOverlay/Board/Paper/Margin/VBox/CaseText
+@onready var briefing_countdown: Label       = $BriefingOverlay/Board/Paper/Margin/VBox/Footer/Countdown
+@onready var begin_btn: Button               = $BriefingOverlay/Board/Paper/Margin/VBox/Footer/BeginBtn
+@onready var close_file_btn: Button          = $BriefingOverlay/Board/Paper/Margin/VBox/Footer/CloseBtn
 
 const ROLE_COLOR := {
 	"JUDGE": "3b82f6", "PROSECUTOR": "ef4444", "DEFENDANT": "22c55e"
@@ -91,6 +92,7 @@ func _ready() -> void:
 	intro_overlay.visible = false
 	briefing_overlay.visible = false
 	begin_btn.pressed.connect(_on_begin_trial)
+	close_file_btn.pressed.connect(func(): briefing_overlay.visible = false)
 
 	NetworkManager.message_received.connect(_on_message)
 
@@ -323,18 +325,34 @@ func _clear_children(node: Node) -> void:
 
 func _show_briefing() -> void:
 	var is_judge := GameState.role == "JUDGE"
-	briefing_overlay.visible = true
-	briefing_title.text = "CASE BRIEFING  —  %s" % str(GameState.case_payload.get("title", ""))
+	_fill_case_file()
 	briefing_sub.text = (
 		"Read the case file. Begin the trial once everyone has had a chance to read." if is_judge
 		else "Read your case file carefully. The trial begins when the judge is ready."
 	)
+	begin_btn.visible = is_judge
+	begin_btn.disabled = true
+	close_file_btn.visible = false
+	briefing_overlay.visible = true
+	_run_briefing_countdown()
+
+## The same clipboard, opened mid-trial from the Case Details button.
+func _show_case_details() -> void:
+	if GameState.case_payload.is_empty():
+		return
+	_fill_case_file()
+	briefing_sub.text = "Your copy of the case file."
+	briefing_countdown.text = ""
+	begin_btn.visible = false
+	close_file_btn.visible = true
+	briefing_overlay.visible = true
+
+func _fill_case_file() -> void:
+	briefing_title.text = str(GameState.case_payload.get("title", ""))
 	briefing_text.clear()
 	_populate_case_rtl(briefing_text, GameState.case_payload)
 	_append_witness_roster(briefing_text)
-	begin_btn.visible = is_judge
-	begin_btn.disabled = true
-	_run_briefing_countdown()
+	briefing_text.scroll_to_line(0)
 
 func _run_briefing_countdown() -> void:
 	_briefing_token += 1
@@ -362,7 +380,7 @@ func _on_begin_trial() -> void:
 func _append_witness_roster(rtl: RichTextLabel) -> void:
 	if GameState.my_witnesses.is_empty():
 		return
-	rtl.append_text("\n[b]YOUR WITNESSES[/b]  [color=#9ca3af](you may call one)[/color]\n")
+	rtl.append_text("\n[b]YOUR WITNESSES[/b]  [color=#7a6650](you may call one)[/color]\n")
 	for w in GameState.my_witnesses:
 		rtl.append_text("  [b]%s[/b] — %s\n" % [str(w.get("name", "")), str(w.get("description", ""))])
 
@@ -422,28 +440,14 @@ func _pulse(role: String) -> void:
 		"PROSECUTOR": prosecutor_panel.pulse()
 		"DEFENDANT": defendant_panel.pulse()
 
+# the pixel courtroom wins; the old painted background is the fallback
+const BACKGROUNDS := ["res://assets/courtroom_bg.png", "res://assets/background.png"]
+
 func _load_background() -> void:
-	for ext in ["png", "jpg", "jpeg", "webp"]:
-		var path := "res://assets/background.%s" % ext
+	for path in BACKGROUNDS:
 		if ResourceLoader.exists(path):
 			background.texture = load(path)
 			return
-
-func _show_case_details() -> void:
-	if GameState.case_payload.is_empty():
-		return
-	var dialog := AcceptDialog.new()
-	dialog.title = GameState.case_payload.get("title", "Case Details")
-	dialog.min_size = Vector2i(520, 440)
-	var rtl := RichTextLabel.new()
-	rtl.bbcode_enabled = true
-	rtl.custom_minimum_size = Vector2(496, 380)
-	rtl.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_populate_case_rtl(rtl, GameState.case_payload)
-	dialog.add_child(rtl)
-	add_child(dialog)
-	dialog.popup_centered()
-	dialog.confirmed.connect(dialog.queue_free)
 
 func _show_questions() -> void:
 	if GameState.questions_pool.is_empty():
