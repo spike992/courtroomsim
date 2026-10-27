@@ -110,6 +110,13 @@ text = "Case Details"
 layout_mode = 2
 text = "Help"
 
+[node name="TalkBtn" type="Button" parent="TopBar"]
+visible = false
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Push to talk: hold this button or the V key"
+text = "Hold to Talk (V)"
+
 [node name="ManageBtns" type="VBoxContainer" parent="." unique_id=1554424513]
 layout_mode = 1
 anchors_preset = -1

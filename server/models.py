@@ -26,6 +26,9 @@ class Player:
     role: Optional[Role] = None
     ready: bool = False
     appearance: Dict = field(default_factory=lambda: {"preset": 0})   # cosmetic only
+    muted: bool = False                 # silenced by the judge's gavel
+    voice_window: float = 0.0           # voice rate limit: start of the current 1 s window
+    voice_bytes: int = 0                # voice bytes received in that window
     ws: any = None
 
 @dataclass

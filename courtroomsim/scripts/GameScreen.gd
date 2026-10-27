@@ -34,6 +34,7 @@ extends Control
 @onready var briefing_countdown: Label       = $BriefingOverlay/Board/Paper/Margin/VBox/Footer/Countdown
 @onready var begin_btn: Button               = $BriefingOverlay/Board/Paper/Margin/VBox/Footer/BeginBtn
 @onready var close_file_btn: Button          = $BriefingOverlay/Board/Paper/Margin/VBox/Footer/CloseBtn
+@onready var talk_btn: Button                = $TopBar/TalkBtn
 
 const ROLE_COLOR := {
 	"JUDGE": "3b82f6", "PROSECUTOR": "ef4444", "DEFENDANT": "22c55e"
@@ -60,6 +61,9 @@ var _intro_played: bool = false
 var _type_queue: Array = []   # pending witness answers to type out, one at a time
 var _typing: bool = false
 var _briefing_token: int = 0   # bumps to cancel a stale countdown
+var _panel_by_role: Dictionary = {}
+var _id_by_role: Dictionary = {}      # role -> client_id, for voice indicators and the gavel
+var _muted_by_role: Dictionary = {}
 
 func _ready() -> void:
 	_load_background()
@@ -93,6 +97,14 @@ func _ready() -> void:
 	briefing_overlay.visible = false
 	begin_btn.pressed.connect(_on_begin_trial)
 	close_file_btn.pressed.connect(func(): briefing_overlay.visible = false)
+
+	# voice: push-to-talk button, the judge's gavel on the other two panels
+	_panel_by_role = {"JUDGE": judge_panel, "PROSECUTOR": prosecutor_panel, "DEFENDANT": defendant_panel}
+	talk_btn.button_down.connect(func(): VoiceChat.button_held = true)
+	talk_btn.button_up.connect(func(): VoiceChat.button_held = false)
+	for role in ["PROSECUTOR", "DEFENDANT"]:
+		_panel_by_role[role].gavel_pressed.connect(func(): _bang_gavel(role))
+	_apply_player_list(GameState.last_player_list)
 
 	NetworkManager.message_received.connect(_on_message)
 
@@ -209,10 +221,60 @@ func _on_message(msg: Dictionary) -> void:
 			_on_witness_response(p)
 		"WITNESS_DISMISSED":
 			_on_witness_dismissed(p)
+		"PLAYER_LIST_UPDATE":
+			_apply_player_list(p)
+		"VOICE_MUTED":
+			var side: String = ROLE_TITLE.get(p.get("role", ""), str(p.get("username", "")))
+			_append_log("", "COURT", ("*BANG* The judge silences the %s." if p.get("muted", false)
+				else "The judge lets the %s speak again.") % side.to_lower())
+			judge_panel.pulse()
 		"ERROR":
 			if p.get("reason", "") == "TOO_EARLY" and GameState.current_phase == "BRIEFING":
 				begin_btn.disabled = false
 				briefing_countdown.text = "Give everyone a few more seconds..."
+
+# --------------------------------------------------
+# VOICE (push-to-talk, the judge's gavel)
+# --------------------------------------------------
+
+func _apply_player_list(pl: Dictionary) -> void:
+	var voice_on := bool(pl.get("settings", {}).get("voice_chat_enabled", false))
+	var is_judge := GameState.role == "JUDGE"
+	_id_by_role.clear()
+	_muted_by_role.clear()
+	for p in pl.get("players", []):
+		var r = p.get("role")
+		if r != null and r != "":
+			_id_by_role[r] = str(p.get("id", ""))
+			_muted_by_role[r] = bool(p.get("muted", false))
+	talk_btn.visible = voice_on
+	for role in _panel_by_role:
+		var panel: CharacterPanel = _panel_by_role[role]
+		panel.set_muted(voice_on and _muted_by_role.get(role, false))
+		if not voice_on:
+			panel.set_speaking(false)
+		# the judge can always speak; the gavel only sits on the other two
+		panel.show_gavel(voice_on and is_judge and role != "JUDGE")
+
+func _bang_gavel(role: String) -> void:
+	var id: String = _id_by_role.get(role, "")
+	if id != "":
+		NetworkManager.send("GAVEL_MUTE", {"player_id": id, "muted": not _muted_by_role.get(role, false)})
+
+func _process(_delta: float) -> void:
+	if not VoiceChat.enabled:
+		return
+	for role in _panel_by_role:
+		_panel_by_role[role].set_speaking(VoiceChat.is_speaking(_id_by_role.get(role, "")))
+	if VoiceChat.muted:
+		talk_btn.text = "Silenced by the judge"
+	elif VoiceChat.talking:
+		talk_btn.text = "Talking..."
+	else:
+		talk_btn.text = "Hold to Talk (V)"
+
+func _exit_tree() -> void:
+	VoiceChat.button_held = false
 
 # --------------------------------------------------
 # WITNESS PHASE

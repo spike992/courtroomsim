@@ -163,6 +163,7 @@ async def handle_rematch(ws, client_id: str, payload: dict):
 
     for p in room.players.values():
         p.ready = False
+        p.muted = False
 
     if payload.get("rotate_roles"):
         for p in room.players.values():

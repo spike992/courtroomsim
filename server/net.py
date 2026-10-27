@@ -21,7 +21,7 @@ async def broadcast(room, msg_type: str, payload: dict | None = None):
 async def broadcast_player_list(room):
     players = [
         {"id": p.id, "username": p.username, "role": p.role, "ready": p.ready,
-         "appearance": p.appearance}
+         "appearance": p.appearance, "muted": p.muted}
         for p in room.players.values()
     ]
     await broadcast(room, "PLAYER_LIST_UPDATE", {

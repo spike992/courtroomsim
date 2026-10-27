@@ -5,6 +5,11 @@ extends PanelContainer
 @onready var sprite_texture: TextureRect = $VBoxContainer/SpriteRect/SpriteTexture
 @onready var role_label: Label = $VBoxContainer/RoleLabel
 @onready var name_label: Label = $VBoxContainer/NameLabel
+@onready var speaking_bubble: TextureRect = $VBoxContainer/SpriteRect/SpeakingBubble
+@onready var muted_tag: Label = $VBoxContainer/SpriteRect/MutedTag
+@onready var gavel_btn: Button = $VBoxContainer/SpriteRect/GavelBtn
+
+signal gavel_pressed
 
 const ROLE_COLOR := {
 	"JUDGE":     Color("#3b82f6"),
@@ -46,6 +51,23 @@ func _try_load_sprite() -> void:
 		if ResourceLoader.exists(path):
 			set_texture(load(path))
 			return
+
+## Voice: speech bubble while talking, SILENCED tag + gavel state when muted.
+func set_speaking(on: bool) -> void:
+	speaking_bubble.visible = on
+
+func set_muted(on: bool) -> void:
+	muted_tag.visible = on
+	gavel_btn.modulate = Color(1, 0.55, 0.55) if on else Color.WHITE
+	gavel_btn.tooltip_text = "Gavel: let this player speak again" if on else "Gavel: silence this player's voice"
+
+func show_gavel(on: bool) -> void:
+	gavel_btn.visible = on
+	if on and not gavel_btn.pressed.is_connected(_on_gavel):
+		gavel_btn.pressed.connect(_on_gavel)
+
+func _on_gavel() -> void:
+	gavel_pressed.emit()
 
 func pulse() -> void:
 	var tween := create_tween()

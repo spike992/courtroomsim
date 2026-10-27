@@ -1,10 +1,12 @@
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+import json
 import uuid
 import random
 import time
 
 import rooms
 import lobby_handlers
+import voice
 from net import (
     CLIENT_ROOMS,
     broadcast,
@@ -49,7 +51,19 @@ async def ws_endpoint(ws: WebSocket):
 
     try:
         while True:
-            msg = await ws.receive_json()
+            # text frames are JSON messages, binary frames are voice
+            message = await ws.receive()
+            if message["type"] == "websocket.disconnect":
+                raise WebSocketDisconnect(message.get("code", 1000))
+            if message.get("bytes") is not None:
+                await voice.handle_voice_frame(client_id, message["bytes"])
+                continue
+            try:
+                msg = json.loads(message.get("text") or "")
+            except ValueError:
+                continue
+            if not isinstance(msg, dict):
+                continue
             mtype = msg.get("type")
             payload = msg.get("payload", {})
 
@@ -76,6 +90,9 @@ async def ws_endpoint(ws: WebSocket):
 
             if mtype == "REMATCH":
                 await lobby_handlers.handle_rematch(ws, client_id, payload)
+
+            if mtype == "GAVEL_MUTE":
+                await voice.handle_gavel(ws, client_id, payload)
 
 
             #-----------------------------

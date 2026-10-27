@@ -18,6 +18,8 @@ clipboard_board.png   The clipboard behind the case file. 9-slice: the outer 12
 clipboard_paper.png   The paper on the clipboard. 9-slice with 6 px edges.
 clipboard_clip.png    The metal clamp at the top of the clipboard.
 paperclip.png         The paper clip on the paper's top-left edge.
+voice_bubble.png      Speech bubble shown on a character while they talk (voice chat).
+gavel.png             Icon on the judge's mute button over the other two players.
 
 If you redraw a 9-slice image with different edge sizes, change the
 patch_margin_* values on the Board / Paper nodes in scenes/GameScreen.tscn.
