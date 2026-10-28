@@ -35,6 +35,9 @@ extends Control
 @onready var begin_btn: Button               = $BriefingOverlay/Board/Paper/Margin/VBox/Footer/BeginBtn
 @onready var close_file_btn: Button          = $BriefingOverlay/Board/Paper/Margin/VBox/Footer/CloseBtn
 @onready var talk_btn: Button                = $TopBar/TalkBtn
+@onready var witness_picker: ColorRect       = $WitnessPicker
+@onready var picker_sub: Label               = $WitnessPicker/Board/Paper/Margin/VBox/Sub
+@onready var picker_grid: GridContainer      = $WitnessPicker/Board/Paper/Margin/VBox/Scroll/Grid
 
 const ROLE_COLOR := {
 	"JUDGE": "3b82f6", "PROSECUTOR": "ef4444", "DEFENDANT": "22c55e"
@@ -51,12 +54,12 @@ const PHASE_TITLE := {
 }
 # must match BRIEFING_MIN_SECONDS on the server
 const BRIEFING_MIN := 20
-const STANCE_COLOR := {
-	"PRO": "22c55e", "ANTI": "ef4444"
-}
+# witness answers are neutral-colored: deciding whom they help is the players' job
+const WITNESS_HEX := "e8dcc0"
 
 # true once the active side has called its (one) witness for the current turn
 var _called_this_turn: bool = false
+var _questions_left: int = 0
 var _intro_played: bool = false
 var _type_queue: Array = []   # pending witness answers to type out, one at a time
 var _typing: bool = false
@@ -95,6 +98,8 @@ func _ready() -> void:
 	phase_banner.visible = false
 	intro_overlay.visible = false
 	briefing_overlay.visible = false
+	witness_picker.visible = false
+	$WitnessPicker/Board/Paper/Margin/VBox/Footer/CloseBtn.pressed.connect(func(): witness_picker.visible = false)
 	begin_btn.pressed.connect(_on_begin_trial)
 	close_file_btn.pressed.connect(func(): briefing_overlay.visible = false)
 
@@ -125,6 +130,7 @@ func _set_phase(phase: String) -> void:
 	input.editable        = true
 	input.text            = ""
 	witness_area.visible  = false
+	witness_picker.visible = false
 	briefing_overlay.visible = false
 	advance_btn.text      = "Advance Phase →"
 
@@ -207,14 +213,19 @@ func _on_message(msg: Dictionary) -> void:
 			_pulse(p.get("role", ""))
 		"WITNESS_TURN":
 			GameState.witness_turn = p.get("turn", "")
+			GameState.witness_round = int(p.get("round", 1))
 			witness_stand.visible = false
 			_called_this_turn = false
 			_clear_children(question_buttons)
 			# the judge advanced the turn (no PHASE_CHANGE fires), so re-arm the button
 			if GameState.role == "JUDGE":
 				advance_btn.disabled = false
-			_show_banner("%s's Witness" % ROLE_TITLE.get(GameState.witness_turn, GameState.witness_turn))
+			_show_banner("%s's Witness  (%d of %d)" % [ROLE_TITLE.get(GameState.witness_turn, GameState.witness_turn),
+				GameState.witness_round, int(p.get("rounds", 3))])
 			_refresh_witness_ui()
+			# it's your call: the list opens by itself
+			if GameState.role == GameState.witness_turn:
+				_open_witness_picker()
 		"WITNESS_CALLED":
 			_on_witness_called(p)
 		"WITNESS_RESPONSE":
@@ -287,69 +298,108 @@ func _refresh_witness_ui() -> void:
 
 	var turn: String = GameState.witness_turn
 	var side: String = ROLE_TITLE.get(turn, turn)
-
 	var my_turn := GameState.role == turn
 
+	# everyone can look at the list; only the side on turn can call from it
+	var list_btn := Button.new()
+	list_btn.text = "Call a Witness" if my_turn and not _called_this_turn else "Witness List"
+	list_btn.pressed.connect(_open_witness_picker)
+	call_buttons.add_child(list_btn)
+
 	if my_turn and not _called_this_turn:
-		witness_status.text = "You may call one witness to the stand:"
-		for w in GameState.my_witnesses:
-			var btn := Button.new()
-			btn.text = str(w.get("name", "Witness"))
-			btn.tooltip_text = str(w.get("description", ""))
-			var wid: String = str(w.get("id", ""))
-			btn.pressed.connect(func(): _call_witness(wid))
-			call_buttons.add_child(btn)
+		witness_status.text = "Your call (%d of 3). Pick someone who will help you." % GameState.witness_round
 	elif my_turn and witness_stand.visible:
-		witness_status.text = "Your witness is on the stand — ask your questions."
+		witness_status.text = "Ask %d more question%s." % [_questions_left, "" if _questions_left == 1 else "s"]
 	elif my_turn:
-		witness_status.text = "You're done with your witness. Waiting for the judge to continue..."
+		witness_status.text = "Your witness is done. Waiting for the judge to continue..."
+	elif GameState.role == "JUDGE" and witness_stand.visible:
+		witness_status.text = "%s is questioning the witness. Press Next when you've heard enough." % side
+	elif GameState.role == "JUDGE":
+		witness_status.text = "%s is choosing a witness. Press Next to move on." % side
 	else:
 		witness_status.text = "%s is calling a witness..." % side
 
+## The witness list on a clipboard. Called witnesses are crossed off; the side on
+## turn can call anyone still available.
+func _open_witness_picker() -> void:
+	var can_call := (GameState.current_phase == "WITNESS" and GameState.role == GameState.witness_turn
+		and not _called_this_turn)
+	picker_sub.text = (
+		"Choose a witness to call. Their answers are fixed, so read the hints in your case file." if can_call
+		else "Each side calls three. A witness can only be called once."
+	)
+	_clear_children(picker_grid)
+	for w in GameState.witness_pool:
+		var wid: String = str(w.get("id", ""))
+		var btn := Button.new()
+		btn.custom_minimum_size = Vector2(0, 72)
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		var caller: String = GameState.called_witnesses.get(wid, "")
+		btn.text = "%s
+%s" % [str(w.get("name", "")), str(w.get("description", ""))]
+		if caller != "":
+			btn.text = "%s
+Called by the %s." % [str(w.get("name", "")), ROLE_TITLE.get(caller, caller).to_lower()]
+		btn.disabled = not can_call or caller != ""
+		btn.pressed.connect(func(): _call_witness(wid))
+		picker_grid.add_child(btn)
+	witness_picker.visible = true
+
 func _call_witness(witness_id: String) -> void:
 	NetworkManager.send("CALL_WITNESS", {"witness_id": witness_id})
+	witness_picker.visible = false
 	_clear_children(call_buttons)
 	witness_status.text = "Calling witness..."
 
 func _on_witness_called(p: Dictionary) -> void:
 	var wname: String = p.get("name", "Witness")
 	var role: String = p.get("role", "")
+	GameState.called_witnesses[str(p.get("witness_id", ""))] = role
 	witness_stand.visible = true
 	witness_name.text = wname
+	_questions_left = int(p.get("max_questions", 2))
 	if GameState.role == role:
 		_called_this_turn = true
 	var side: String = ROLE_TITLE.get(role, role)
-	_append_log("", "COURT", "%s calls %s to the stand." % [side, wname])
+	_append_log("", "COURT", "%s calls %s to the stand. %s" % [side, wname, str(p.get("description", ""))])
+	if witness_picker.visible:
+		_open_witness_picker()   # refresh: that name is now taken
 
-	_clear_children(call_buttons)
 	_clear_children(question_buttons)
 
-	# only the calling side gets to ask
+	# only the calling side gets to ask, and only some of the questions
 	if GameState.role == role:
-		witness_status.text = "Ask your questions (3 max):"
 		for q in p.get("questions", []):
 			var btn := Button.new()
 			btn.text = str(q.get("text", ""))
 			btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			var qid: String = str(q.get("id", ""))
-			btn.pressed.connect(func(): _ask_witness(qid, btn))
+			btn.set_meta("qid", qid)
+			btn.pressed.connect(func(): _ask_witness(qid))
 			question_buttons.add_child(btn)
-	else:
-		_refresh_witness_ui()
+	_refresh_witness_ui()
 
-func _ask_witness(question_id: String, btn: Button) -> void:
-	btn.disabled = true
+func _ask_witness(question_id: String) -> void:
+	# one question in flight at a time; the response re-enables what's left
+	for b in question_buttons.get_children():
+		b.disabled = true
 	NetworkManager.send("ASK_WITNESS", {"question_id": question_id})
 
 func _on_witness_response(p: Dictionary) -> void:
-	var stance: String = p.get("stance", "")
-	var hex: String = STANCE_COLOR.get(stance, "9ca3af")
+	var side: String = ROLE_TITLE.get(p.get("role", ""), "")
+	var hex: String = ROLE_COLOR.get(p.get("role", ""), "9ca3af")
 	# question line shows immediately; the answer is typed out
-	chat_log.append_text("[color=#9ca3af][i]Q: %s[/i][/color]\n" % p.get("question_text", ""))
-	witness_name.modulate = Color("#" + hex)
-	var remaining: int = int(p.get("remaining", 0))
-	if GameState.role == p.get("role", "") and remaining > 0:
-		witness_status.text = "Questions remaining: %d" % remaining
+	chat_log.append_text("[color=#%s][i]%s asks: %s[/i][/color]
+" % [hex, side, p.get("question_text", "")])
+	_questions_left = int(p.get("remaining", 0))
+	if GameState.role == p.get("role", ""):
+		for q_btn in question_buttons.get_children():
+			if q_btn.get_meta("qid") == str(p.get("question_id", "")):
+				q_btn.set_meta("asked", true)
+			q_btn.disabled = _questions_left == 0 or q_btn.get_meta("asked", false)
+	_refresh_witness_ui()
 
 	_type_queue.append(p)
 	if not _typing:
@@ -359,19 +409,21 @@ func _process_type_queue() -> void:
 	_typing = true
 	while not _type_queue.is_empty():
 		var p: Dictionary = _type_queue.pop_front()
-		var hex: String = STANCE_COLOR.get(p.get("stance", ""), "9ca3af")
 		var wname: String = str(p.get("witness_name", "Witness"))
 		var answer: String = str(p.get("response_text", "")).replace("[", "")
-		chat_log.append_text("[color=#%s][b]%s:[/b] " % [hex, wname])
+		chat_log.append_text("[color=#%s][b]%s:[/b] " % [WITNESS_HEX, wname])
 		for i in answer.length():
 			chat_log.append_text(answer[i])
 			await get_tree().create_timer(0.014).timeout
-		chat_log.append_text("[/color]\n[color=#2a2a3a]──────────────[/color]\n\n")
+		chat_log.append_text("[/color]
+[color=#2a2a3a]──────────────[/color]
+
+")
 	_typing = false
 
-func _on_witness_dismissed(p: Dictionary) -> void:
+func _on_witness_dismissed(_p: Dictionary) -> void:
 	witness_stand.visible = false
-	witness_name.modulate = Color.WHITE
+	_questions_left = 0
 	_clear_children(question_buttons)
 	_append_log("", "COURT", "The witness steps down.")
 	_refresh_witness_ui()
@@ -440,11 +492,16 @@ func _on_begin_trial() -> void:
 	NetworkManager.send("ADVANCE_PHASE", {})
 
 func _append_witness_roster(rtl: RichTextLabel) -> void:
-	if GameState.my_witnesses.is_empty():
+	if GameState.witness_pool.is_empty():
 		return
-	rtl.append_text("\n[b]YOUR WITNESSES[/b]  [color=#7a6650](you may call one)[/color]\n")
-	for w in GameState.my_witnesses:
-		rtl.append_text("  [b]%s[/b] — %s\n" % [str(w.get("name", "")), str(w.get("description", ""))])
+	rtl.append_text("
+[b]WITNESS LIST[/b]  [color=#7a6650](each side calls 3; nobody can be called twice)[/color]
+")
+	for w in GameState.witness_pool:
+		var caller: String = GameState.called_witnesses.get(str(w.get("id", "")), "")
+		var note := "  [color=#7a6650](called by the %s)[/color]" % ROLE_TITLE.get(caller, caller).to_lower() if caller != "" else ""
+		rtl.append_text("  [b]%s[/b] - %s%s
+" % [str(w.get("name", "")), str(w.get("description", "")), note])
 
 # --------------------------------------------------
 # FEEL: phase banner + case intro + typewriter

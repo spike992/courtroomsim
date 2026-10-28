@@ -29,7 +29,8 @@ func _on_message(msg: Dictionary) -> void:
 			GameState.case_payload = p
 			GameState.case_id = p.get("case_id", "")
 			GameState.questions_pool = p.get("questions_pool", [])
-			GameState.my_witnesses = p.get("witnesses", [])
+			GameState.witness_pool = p.get("witness_pool", [])
+			GameState.called_witnesses = {}
 
 		"PHASE_CHANGE":
 			var phase: String = p.get("phase", "")
@@ -48,5 +49,6 @@ func _on_message(msg: Dictionary) -> void:
 			GameState.current_phase = ""
 			GameState.openings = {}
 			GameState.evidence = []
-			GameState.my_witnesses = []
+			GameState.witness_pool = []
+			GameState.called_witnesses = {}
 			SceneRouter.goto("lobby")

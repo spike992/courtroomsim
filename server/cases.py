@@ -1,6 +1,6 @@
 # cases.py
 from __future__ import annotations
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Dict, List, Literal, Optional
 import random
 
@@ -20,7 +20,12 @@ class CasePack:
 
     evidence_cards: List[Dict]
     questions_pool: List[str]
-    witnesses: Dict[str, List[Dict]]   # role -> list of callable witnesses
+    # Old format: role -> 3 witnesses with random "pro"/"anti" answers. Only kept
+    # until each case gets a full witness_pool; see legacy_pool().
+    witnesses: Dict[str, List[Dict]] = field(default_factory=dict)
+    # New format: ~20 witnesses shared by both sides. Each question has one
+    # fixed "answer" and "helps": PROSECUTOR / DEFENDANT / NEUTRAL (server-only).
+    witness_pool: List[Dict] = field(default_factory=list)
 
 
 CASES: List[CasePack] = [
@@ -1141,11 +1146,7 @@ CASES: List[CasePack] = [
                 "Banners in the chamber read 'TAKE IT BACK' - the slogan from Reyner's campaign posters.",
                 "No witness or camera places Reyner inside the building.",
             ],
-            "known_witnesses": [
-                "A Council Hall security officer.",
-                "A rioter who pleaded guilty and is cooperating with prosecutors.",
-                "A journalist who livestreamed the whole speech.",
-            ],
+            "witnesses": "Twenty people have been summoned. Each side may call three, and nobody can be called twice. Not everyone will say what the side calling them hopes.",
         },
 
         prosecutor_private={
@@ -1167,6 +1168,16 @@ CASES: List[CasePack] = [
                 "Dale Brandt has a plea deal. Expect his credibility to be attacked.",
                 "The march had a permit ending at the Hall steps. Don't call the march itself illegal.",
                 "He did say 'peacefully'. Don't pretend he didn't - argue it was drowned out.",
+            ],
+            "witness_intel": [
+                "Councillor Holm was in the chamber when the doors gave way and has spoken to the press every day since.",
+                "Leo Hartmann was hired by the city after the riot to go through everything posted online.",
+                "Mikael Dorn lost the union presidency to Reyner in 2019 and has never hidden what he thinks of him.",
+                "Bjorn Ekdahl has been Reyner's friend for thirty years and drove him to the rally.",
+                "Officer Ruud was hurt at the east door and is still on sick leave. He has asked to testify.",
+                "Detective Moe seized Reyner's phone. Her report is 200 pages and the defense has requested all of it.",
+                "Sofia Brenn kept every draft of the speech, including the one Reyner marked up on the morning of the rally.",
+                "Ivo Starck refused every deal offered to him. He calls this trial 'a stitch-up'.",
             ],
         },
 
@@ -1194,6 +1205,16 @@ CASES: List[CasePack] = [
                 "The Ironside chat is your strongest card - the plan existed before you said a word.",
                 "Dale Brandt gets two years off his sentence for blaming you. Make the judge ask why.",
                 "Never defend the riot. Condemn it, and make clear it wasn't yours.",
+            ],
+            "witness_intel": [
+                "Ruth Okafor has stood beside you at every rally since 2009.",
+                "Jonas Pike's livestream is public and timestamped to the second.",
+                "You vented to Bjorn Ekdahl the whole drive in. You don't remember everything you said.",
+                "Sgt. Mendez's radio log has a gap between 15:00 and 15:20, and you were carrying that radio.",
+                "Petra Lund was in the front row. She's angry at the council, and not always calm herself.",
+                "The mayor's office was briefed by police about 'outside agitators' two days before the rally.",
+                "Nils Berg's channel has called you 'the man who burned Harrow' every day since the riot.",
+                "Arne Tollefsen handled your permit, and the extra request you made the week before.",
             ],
         },
 
@@ -1267,162 +1288,312 @@ CASES: List[CasePack] = [
             "Dale Brandt says your speech was the signal. Why would he say that if it weren't true?",
         ],
 
-        witnesses={
-            "PROSECUTOR": [
-                {
-                    "id": "W_P1",
-                    "name": "Officer Lena Fischer - Hall Security",
-                    "description": "On duty at the Council Hall's front steps during the march.",
-                    "questions": [
-                        {
-                            "id": "W_P1_Q1",
-                            "text": "How did the crowd behave when the march reached the Hall?",
-                            "pro": "Furious. They were chanting his line - 'fight like hell' - as they hit the steps. It went from protest to mob in about a minute.",
-                            "anti": "Most of them were loud but peaceful. The real trouble came from a smaller group that was already inside.",
-                        },
-                        {
-                            "id": "W_P1_Q2",
-                            "text": "Did the crowd treat the speech as a signal?",
-                            "pro": "Absolutely. People were shouting 'he said make them hear us' while they pushed at the doors.",
-                            "anti": "Honestly, no. The east door was breached before the march even left the square. Those people didn't wait for any signal.",
-                        },
-                        {
-                            "id": "W_P1_Q3",
-                            "text": "Did you see the defendant encourage anyone to go inside?",
-                            "pro": "He was at the front of the march, leading them right to the doors, and he never once told them to stop.",
-                            "anti": "No. I saw him at the bottom of the steps talking to my sergeant. He never came near the doors.",
-                        },
-                    ],
-                },
-                {
-                    "id": "W_P2",
-                    "name": "Dale Brandt - Convicted Rioter",
-                    "description": "Pleaded guilty to entering the chamber; testifying under a cooperation deal.",
-                    "questions": [
-                        {
-                            "id": "W_P2_Q1",
-                            "text": "Why did you go into the Hall?",
-                            "pro": "Because Reyner told us to. 'March to that Hall, fight like hell' - what else does that mean? We thought we had his blessing.",
-                            "anti": "Some guys I knew had a plan to get in, and I went along. I wasn't really thinking about the speech.",
-                        },
-                        {
-                            "id": "W_P2_Q2",
-                            "text": "Did anyone plan the break-in before the rally?",
-                            "pro": "Not that I knew of. It felt like it all happened because of the speech.",
-                            "anti": "Yeah, there was a group chat. They talked about the east door days before. I got added the night before.",
-                        },
-                        {
-                            "id": "W_P2_Q3",
-                            "text": "Why are you testifying today?",
-                            "pro": "Because people should know who started this. It wasn't just us at the bottom.",
-                            "anti": "My lawyer said testifying takes two years off my sentence. I'd be lying if I said that didn't matter.",
-                        },
-                    ],
-                },
-                {
-                    "id": "W_P3",
-                    "name": "Prof. Ana Lindqvist - Crowd Behavior Expert",
-                    "description": "Studies how speeches affect crowds; reviewed all the rally footage.",
-                    "questions": [
-                        {
-                            "id": "W_P3_Q1",
-                            "text": "Can a speech like this cause a riot?",
-                            "pro": "Yes. An angry crowd, a target, a deadline and words like 'fight' - that's the recipe for exactly what we saw. The speaker sets the temperature.",
-                            "anti": "Rarely on its own. Riots need organizers, tools and a plan. Rhetoric alone is a weak predictor.",
-                        },
-                        {
-                            "id": "W_P3_Q2",
-                            "text": "What does the footage show about the crowd's reaction?",
-                            "pro": "Clear escalation: chanting and movement toward the Hall spike within minutes of 'fight like hell'.",
-                            "anti": "The east door breach starts on camera before the march begins. The violence at the door doesn't follow the speech.",
-                        },
-                        {
-                            "id": "W_P3_Q3",
-                            "text": "Did the word 'peacefully' make a difference?",
-                            "pro": "One word, said once, in a quiet moment of a forty-minute speech. Crowds remember the loud lines.",
-                            "anti": "It did. He said it clearly, and the main march mostly obeyed it. That's what the footage shows.",
-                        },
-                    ],
-                },
-            ],
-            "DEFENDANT": [
-                {
-                    "id": "W_D1",
-                    "name": "Jonas Pike - Journalist",
-                    "description": "Filmed and livestreamed the entire speech from beside the stage.",
-                    "questions": [
-                        {
-                            "id": "W_D1_Q1",
-                            "text": "What did the defendant actually tell the crowd to do?",
-                            "pro": "March to the steps, be loud, be seen, and do it peacefully. I have the whole recording - he never mentions going inside.",
-                            "anti": "He told them to fight like hell and march on the Hall. I'll be honest: in the moment it sounded aggressive.",
-                        },
-                        {
-                            "id": "W_D1_Q2",
-                            "text": "Where was the defendant at 14:52?",
-                            "pro": "On stage, mid-sentence, at the far end of the square. My livestream timestamp proves it.",
-                            "anti": "On stage, I think - but my stream dropped out for a few minutes around then, so I can't vouch for every second.",
-                        },
-                        {
-                            "id": "W_D1_Q3",
-                            "text": "How did the defendant react when he heard about the breach?",
-                            "pro": "I watched it happen. He went pale, grabbed a megaphone and started shouting for people to come out.",
-                            "anti": "He looked stunned, but he kept walking with the march for a while. It wasn't immediate.",
-                        },
-                    ],
-                },
-                {
-                    "id": "W_D2",
-                    "name": "Ruth Okafor - Union Member",
-                    "description": "Has organized rallies alongside Reyner for fifteen years.",
-                    "questions": [
-                        {
-                            "id": "W_D2_Q1",
-                            "text": "Has the defendant used this language before?",
-                            "pro": "'Fight like hell for these jobs' is on our t-shirts. He's said it at every rally since 2009 and nothing like this ever happened.",
-                            "anti": "He has, but never to a crowd this angry, and never at the building where the vote was happening.",
-                        },
-                        {
-                            "id": "W_D2_Q2",
-                            "text": "Did the union plan anything beyond the march?",
-                            "pro": "No. We had a permit, marshals in yellow vests, and orders to keep everyone outside. The Ironside people had nothing to do with us.",
-                            "anti": "Not officially. But I heard a few members muttering that 'the steps aren't enough this time'.",
-                        },
-                        {
-                            "id": "W_D2_Q3",
-                            "text": "Who are the Ironside Crew?",
-                            "pro": "Outsiders. They turned up at two of our rallies trying to recruit, and Tomas threw them out of one himself.",
-                            "anti": "A few of them came to our meetings. I can't say for certain none of our people were in that chat.",
-                        },
-                    ],
-                },
-                {
-                    "id": "W_D3",
-                    "name": "Sgt. Paul Mendez - Police Liaison",
-                    "description": "Reyner's police contact for the permit and the march.",
-                    "questions": [
-                        {
-                            "id": "W_D3_Q1",
-                            "text": "How did the defendant work with police that day?",
-                            "pro": "Fully. He planned the route with us, agreed the marshals, and kept checking in by radio.",
-                            "anti": "Well enough on paper, but he was hard to reach once the march started.",
-                        },
-                        {
-                            "id": "W_D3_Q2",
-                            "text": "When did you tell him about the breach?",
-                            "pro": "Around 15:25, when I reached him at the steps. He hadn't known. He immediately asked how to get people out.",
-                            "anti": "I first tried him on the radio around 15:05, but he didn't answer.",
-                        },
-                        {
-                            "id": "W_D3_Q3",
-                            "text": "Did he ever ask about getting into the building?",
-                            "pro": "Never. He asked us to keep the doors locked so nobody could say his people went in.",
-                            "anti": "Once he asked whether marchers could deliver a petition inside. We said no.",
-                        },
-                    ],
-                },
-            ],
-        },
+        # 20 witnesses shared by both sides. Every answer is fixed; "helps" is
+        # server-only and never sent to clients. 3 witnesses help only the
+        # prosecution, 4 only the defense, 13 are split; several are traps whose
+        # description points the other way (Ekdahl, Ruud, Brenn, Mendez).
+        witness_pool=[
+            {
+                "id": "W01", "name": "Officer Lena Fischer",
+                "description": "Council Hall security, posted at the front steps all afternoon.",
+                "questions": [
+                    {"id": "W01_Q1", "text": "How did the crowd behave when the march reached the Hall?",
+                     "answer": "Furious. They were chanting 'fight like hell' as they hit the steps. It went from protest to mob in about a minute.",
+                     "helps": "PROSECUTOR"},
+                    {"id": "W01_Q2", "text": "Did you see the defendant go near the doors?",
+                     "answer": "No. He stayed at the bottom of the steps talking to my sergeant. He never came up.",
+                     "helps": "DEFENDANT"},
+                    {"id": "W01_Q3", "text": "Were you hurt that day?",
+                     "answer": "A bottle hit me on the steps around 15:10. Eight stitches. Whoever threw it was wearing a union shirt.",
+                     "helps": "PROSECUTOR"},
+                ],
+            },
+            {
+                "id": "W02", "name": "Dale Brandt",
+                "description": "Rioter who entered the chamber. Pleaded guilty and is cooperating.",
+                "questions": [
+                    {"id": "W02_Q1", "text": "Why did you go into the Hall?",
+                     "answer": "Because Reyner told us to fight like hell and march on the Hall. We thought we had his blessing.",
+                     "helps": "PROSECUTOR"},
+                    {"id": "W02_Q2", "text": "Did anyone plan the break-in before the rally?",
+                     "answer": "There was a group chat. They talked about the east door days before. I only got added the night before.",
+                     "helps": "DEFENDANT"},
+                    {"id": "W02_Q3", "text": "Did the defendant ever look at your group during the speech?",
+                     "answer": "He pointed straight at us when he said 'make them hear you'. Everyone around me took that as the go.",
+                     "helps": "PROSECUTOR"},
+                ],
+            },
+            {
+                "id": "W03", "name": "Prof. Ana Lindqvist",
+                "description": "Crowd behavior researcher. Reviewed all the rally footage for the city.",
+                "questions": [
+                    {"id": "W03_Q1", "text": "Can a speech like this cause a riot?",
+                     "answer": "Yes. An angry crowd, a target, a deadline and the word 'fight'. The speaker sets the temperature.",
+                     "helps": "PROSECUTOR"},
+                    {"id": "W03_Q2", "text": "What does the footage show after 14:41?",
+                     "answer": "Chanting volume doubles and the crowd starts drifting toward the Hall within four minutes of 'fight like hell'.",
+                     "helps": "PROSECUTOR"},
+                    {"id": "W03_Q3", "text": "Did saying 'peacefully' matter?",
+                     "answer": "One word, said once, in a forty-minute speech. Crowds remember the loud lines, not the careful ones.",
+                     "helps": "PROSECUTOR"},
+                ],
+            },
+            {
+                "id": "W04", "name": "Jonas Pike",
+                "description": "Journalist. Livestreamed the whole speech from beside the stage.",
+                "questions": [
+                    {"id": "W04_Q1", "text": "What did the defendant tell the crowd to do?",
+                     "answer": "March to the steps, be loud, be seen, and do it peacefully. My recording never has him mention going inside.",
+                     "helps": "DEFENDANT"},
+                    {"id": "W04_Q2", "text": "Where was the defendant at 14:52?",
+                     "answer": "On stage, mid-sentence, 300 meters from the Hall. My stream is timestamped to the second.",
+                     "helps": "DEFENDANT"},
+                    {"id": "W04_Q3", "text": "How did he react when he heard about the breach?",
+                     "answer": "He went pale, grabbed a megaphone and started shouting for people to come out.",
+                     "helps": "DEFENDANT"},
+                ],
+            },
+            {
+                "id": "W05", "name": "Ruth Okafor",
+                "description": "Union organizer. Has run rallies alongside the defendant for fifteen years.",
+                "questions": [
+                    {"id": "W05_Q1", "text": "Has the defendant used this language before?",
+                     "answer": "'Fight like hell for these jobs' is printed on our t-shirts. He's said it at every rally since 2009 and nothing like this ever happened.",
+                     "helps": "DEFENDANT"},
+                    {"id": "W05_Q2", "text": "What did the union do to keep the march safe?",
+                     "answer": "Forty marshals in yellow vests with orders to keep everyone outside the Hall. We drilled it the night before.",
+                     "helps": "DEFENDANT"},
+                    {"id": "W05_Q3", "text": "Who are the Ironside Crew?",
+                     "answer": "Outsiders. They turned up at two of our meetings to recruit and Tomas threw them out himself.",
+                     "helps": "DEFENDANT"},
+                ],
+            },
+            {
+                "id": "W06", "name": "Sgt. Paul Mendez",
+                "description": "Police liaison who planned the march route with the defendant.",
+                "questions": [
+                    {"id": "W06_Q1", "text": "How did the defendant work with police beforehand?",
+                     "answer": "Properly. He planned the route with us, agreed the marshals, and gave us his radio channel.",
+                     "helps": "DEFENDANT"},
+                    {"id": "W06_Q2", "text": "Could you reach him once the breach started?",
+                     "answer": "I called him on that radio at 15:05 and again at 15:12. No answer either time.",
+                     "helps": "PROSECUTOR"},
+                    {"id": "W06_Q3", "text": "Did he ever ask about getting inside the building?",
+                     "answer": "Once, the week before. He asked if a delegation could carry a petition into the chamber during the vote. We said no.",
+                     "helps": "PROSECUTOR"},
+                ],
+            },
+            {
+                "id": "W07", "name": "Councillor Margit Holm",
+                "description": "Voted for the Closure Bill. Was in the chamber when it was breached.",
+                "questions": [
+                    {"id": "W07_Q1", "text": "What did the people who broke in shout?",
+                     "answer": "'Take it back!' Over and over. His slogan. Some of them were shouting his name.",
+                     "helps": "PROSECUTOR"},
+                    {"id": "W07_Q2", "text": "Has the defendant targeted you before?",
+                     "answer": "A week before the vote he named me at a rally and called me a traitor to the docks. I got threats the next day.",
+                     "helps": "PROSECUTOR"},
+                    {"id": "W07_Q3", "text": "How did you feel during the breach?",
+                     "answer": "I hid under my desk and texted my children goodbye. I am not exaggerating.",
+                     "helps": "PROSECUTOR"},
+                ],
+            },
+            {
+                "id": "W08", "name": "Ivo Starck",
+                "description": "Ironside Crew member. Charged with the break-in and refused every deal.",
+                "questions": [
+                    {"id": "W08_Q1", "text": "When did your group decide to go into the Hall?",
+                     "answer": "Friday, three days before. We had the door, the tools and the time worked out. We didn't need anybody's speech.",
+                     "helps": "DEFENDANT"},
+                    {"id": "W08_Q2", "text": "What do you think of the defendant?",
+                     "answer": "Reyner? He's a coward. Threw us out of the union hall in January for saying the council needed more than chanting.",
+                     "helps": "DEFENDANT"},
+                    {"id": "W08_Q3", "text": "Why the east door?",
+                     "answer": "A guy who used to work there told us it was the weakest door and the guard took his break at quarter to three.",
+                     "helps": "NEUTRAL"},
+                ],
+            },
+            {
+                "id": "W09", "name": "Hanna Vik",
+                "description": "Cleaner at the Council Hall, working the afternoon shift near the service corridors.",
+                "questions": [
+                    {"id": "W09_Q1", "text": "What did you see at the east door?",
+                     "answer": "About twenty men in black with crowbars at ten to three. The square was still full; you could hear the speech from inside.",
+                     "helps": "DEFENDANT"},
+                    {"id": "W09_Q2", "text": "Were they wearing anything from the union?",
+                     "answer": "No yellow vests, no union shirts. Balaclavas and work gloves.",
+                     "helps": "DEFENDANT"},
+                    {"id": "W09_Q3", "text": "Did they say anything?",
+                     "answer": "One of them laughed and yelled 'Reyner sends his regards!' as they went past me.",
+                     "helps": "PROSECUTOR"},
+                ],
+            },
+            {
+                "id": "W10", "name": "Dr. Felix Amari",
+                "description": "Emergency doctor at Harrow General. Treated people hurt in the riot.",
+                "questions": [
+                    {"id": "W10_Q1", "text": "How serious were the injuries?",
+                     "answer": "Two officers with fractures, one man with a head wound from a door frame. People could have died.",
+                     "helps": "PROSECUTOR"},
+                    {"id": "W10_Q2", "text": "Where did your patients say they were hurt?",
+                     "answer": "Most of them on the front steps after three o'clock, in the crush when the march arrived.",
+                     "helps": "PROSECUTOR"},
+                    {"id": "W10_Q3", "text": "Did any patient talk about how it started?",
+                     "answer": "One of the men in black bragged to the nurse that they'd 'planned it for a week' and 'the union lot were just cover'.",
+                     "helps": "DEFENDANT"},
+                ],
+            },
+            {
+                "id": "W11", "name": "Petra Lund",
+                "description": "Shipyard welder. Stood in the front row of the rally.",
+                "questions": [
+                    {"id": "W11_Q1", "text": "How did the crowd react to 'fight like hell'?",
+                     "answer": "It roared. People started pushing toward the Hall straight away. I felt it in my chest.",
+                     "helps": "PROSECUTOR"},
+                    {"id": "W11_Q2", "text": "Did anyone you marched with go inside?",
+                     "answer": "No. The marshals kept us on the route and we stopped at the steps like we'd been told to.",
+                     "helps": "DEFENDANT"},
+                    {"id": "W11_Q3", "text": "Did you hear him say 'peacefully'?",
+                     "answer": "I did. A few people near me booed it. They wanted more than that.",
+                     "helps": "PROSECUTOR"},
+                ],
+            },
+            {
+                "id": "W12", "name": "Mikael Dorn",
+                "description": "Former union president. Lost the leadership election to the defendant in 2019.",
+                "questions": [
+                    {"id": "W12_Q1", "text": "What kind of leader is the defendant?",
+                     "answer": "A showman who plays with fire. He likes crowds angry because angry crowds vote for him.",
+                     "helps": "PROSECUTOR"},
+                    {"id": "W12_Q2", "text": "Did he say anything to you before the rally?",
+                     "answer": "At the shipyard gates that morning he told me, 'If they vote yes today, they'll regret it.'",
+                     "helps": "PROSECUTOR"},
+                    {"id": "W12_Q3", "text": "Has a rally of his ever turned violent before?",
+                     "answer": "...No. Never, in ten years. I'll give him that.",
+                     "helps": "DEFENDANT"},
+                ],
+            },
+            {
+                "id": "W13", "name": "Sofia Brenn",
+                "description": "The defendant's speechwriter. Kept every draft of the speech.",
+                "questions": [
+                    {"id": "W13_Q1", "text": "Where did 'fight like hell' come from?",
+                     "answer": "It's been in every speech I've written for him since 2014. It's a union phrase, not a plan.",
+                     "helps": "DEFENDANT"},
+                    {"id": "W13_Q2", "text": "Was the speech changed before the rally?",
+                     "answer": "That morning Tomas crossed out 'rally in the square' and wrote in 'march to that Hall' himself.",
+                     "helps": "PROSECUTOR"},
+                    {"id": "W13_Q3", "text": "Whose idea was the line about marching peacefully?",
+                     "answer": "His. He made me move it earlier in the speech so it couldn't be missed.",
+                     "helps": "DEFENDANT"},
+                ],
+            },
+            {
+                "id": "W14", "name": "Arne Tollefsen",
+                "description": "City permits officer. Handled the rally and march permit.",
+                "questions": [
+                    {"id": "W14_Q1", "text": "Where did the march permit end?",
+                     "answer": "At the front steps of the Hall. Not one meter further. The union agreed to that in writing.",
+                     "helps": "DEFENDANT"},
+                    {"id": "W14_Q2", "text": "Did the union ask for extra safety measures?",
+                     "answer": "They asked for crowd barriers on the steps. We didn't have enough to give them.",
+                     "helps": "DEFENDANT"},
+                    {"id": "W14_Q3", "text": "Did the union make any other requests?",
+                     "answer": "They asked for 200 seats in the public gallery during the vote. Denied - the gallery holds forty.",
+                     "helps": "PROSECUTOR"},
+                ],
+            },
+            {
+                "id": "W15", "name": "Det. Karin Moe",
+                "description": "Lead investigator. Seized phones from the defendant and the rioters.",
+                "questions": [
+                    {"id": "W15_Q1", "text": "What did you find on the rioters' phones?",
+                     "answer": "The Ironside chat. Plans for the east door dated March 6th. Pry bars, timings, who brings what.",
+                     "helps": "DEFENDANT"},
+                    {"id": "W15_Q2", "text": "What did you find on the defendant's phone?",
+                     "answer": "A text to his brother at 13:10: 'Today we take it back. All of it.'",
+                     "helps": "PROSECUTOR"},
+                    {"id": "W15_Q3", "text": "Was the defendant in contact with the Ironside group?",
+                     "answer": "Not once. No calls, no messages, no shared contacts. We looked hard.",
+                     "helps": "DEFENDANT"},
+                ],
+            },
+            {
+                "id": "W16", "name": "Leo Hartmann",
+                "description": "Social media analyst hired by the city to study online activity around the rally.",
+                "questions": [
+                    {"id": "W16_Q1", "text": "What was trending during the breach?",
+                     "answer": "#FightLikeHell. Rioters inside the chamber posted it with selfies.",
+                     "helps": "PROSECUTOR"},
+                    {"id": "W16_Q2", "text": "How did the defendant promote the rally?",
+                     "answer": "A video the night before: 'Be there at the Hall. Make them hear you.' Half a million views.",
+                     "helps": "PROSECUTOR"},
+                    {"id": "W16_Q3", "text": "Did the Ironside members follow the defendant online?",
+                     "answer": "All nineteen of them followed his account and shared his rally posts.",
+                     "helps": "PROSECUTOR"},
+                ],
+            },
+            {
+                "id": "W17", "name": "Bjorn Ekdahl",
+                "description": "Shipyard foreman and the defendant's friend of thirty years.",
+                "questions": [
+                    {"id": "W17_Q1", "text": "How was the defendant on the morning of the rally?",
+                     "answer": "Angrier than I've ever seen him. He kept saying 'they're killing this town'. I drove him in.",
+                     "helps": "PROSECUTOR"},
+                    {"id": "W17_Q2", "text": "Did he say anything about the councillors?",
+                     "answer": "He said, 'If they vote yes, they'll have to look us in the eye inside that building.' I didn't think much of it then.",
+                     "helps": "PROSECUTOR"},
+                    {"id": "W17_Q3", "text": "Would he ever tell people to break in?",
+                     "answer": "Never. Tomas has been arrested twice for sit-ins and both times he went quietly. He's stubborn, not violent.",
+                     "helps": "DEFENDANT"},
+                ],
+            },
+            {
+                "id": "W18", "name": "Officer Tom Ruud",
+                "description": "Guard at the Hall's east service door. Injured during the breach.",
+                "questions": [
+                    {"id": "W18_Q1", "text": "When was the east door forced?",
+                     "answer": "14:52. I radioed it in. The march hadn't even left the square - I could hear the speech still going.",
+                     "helps": "DEFENDANT"},
+                    {"id": "W18_Q2", "text": "Who forced it?",
+                     "answer": "A tight group, maybe twenty, all in black. They had a printout of the corridors. That's not a crowd that got carried away.",
+                     "helps": "DEFENDANT"},
+                    {"id": "W18_Q3", "text": "Did you see any union marshals or vests?",
+                     "answer": "None at the east door. The yellow vests showed up at the front steps a good fifteen minutes later.",
+                     "helps": "DEFENDANT"},
+                ],
+            },
+            {
+                "id": "W19", "name": "Nils Berg",
+                "description": "Runs the 'Harrow Unfiltered' channel. Streamed from inside the crowd.",
+                "questions": [
+                    {"id": "W19_Q1", "text": "What does your footage show at the steps?",
+                     "answer": "People chanting 'take it back' and shoving the doors, with his face on half the placards.",
+                     "helps": "PROSECUTOR"},
+                    {"id": "W19_Q2", "text": "What was the defendant doing when the march arrived?",
+                     "answer": "Pointing at the Hall and shouting into his megaphone. You can't hear the words, but it's his arm out front.",
+                     "helps": "PROSECUTOR"},
+                    {"id": "W19_Q3", "text": "When did your stream start?",
+                     "answer": "14:58. I missed the start of the speech and anything that happened at the side of the building.",
+                     "helps": "NEUTRAL"},
+                ],
+            },
+            {
+                "id": "W20", "name": "Mayor Elin Strand",
+                "description": "Mayor of Harrow. Spoke to the defendant on the morning of the rally.",
+                "questions": [
+                    {"id": "W20_Q1", "text": "What did the defendant tell you that morning?",
+                     "answer": "He called me himself: 'It'll be loud, Elin, but it won't be violent. You have my word.'",
+                     "helps": "DEFENDANT"},
+                    {"id": "W20_Q2", "text": "Did you ask him to change his plans?",
+                     "answer": "I asked him to keep the march in the square during the vote. He refused.",
+                     "helps": "PROSECUTOR"},
+                    {"id": "W20_Q3", "text": "Did the city have any warnings before the rally?",
+                     "answer": "Police intelligence flagged the Ironside group two days before. Nobody passed it to the union. That's on us.",
+                     "helps": "DEFENDANT"},
+                ],
+            },
+        ],
     ),
 
     # =============================================================
@@ -1775,53 +1946,65 @@ def get_random_case(exclude: Optional[str] = None) -> CasePack:
     return random.choice(pool)
 
 
-def _strip_witnesses(witnesses: List[Dict]) -> List[Dict]:
-    """Return the callable roster for a side WITHOUT the pro/anti answers.
+def legacy_pool(case_pack: CasePack) -> List[Dict]:
+    """Stopgap for cases not yet rewritten: the 6 old witnesses become one pool.
 
-    Clients must never see the authored responses - the server rolls and reveals
-    them one at a time so the bias outcome can't be reverse-engineered.
+    Each answer is fixed to the one that helps the side the witness used to
+    belong to, so they behave like the new format (minus the hints).
     """
-    stripped = []
-    for w in witnesses:
-        stripped.append({
-            "id": w["id"],
-            "name": w["name"],
-            "description": w.get("description", ""),
-            "questions": [{"id": q["id"], "text": q["text"]} for q in w["questions"]],
-        })
-    return stripped
+    pool = []
+    for side, roster in case_pack.witnesses.items():
+        for w in roster:
+            pool.append({
+                "id": w["id"],
+                "name": w["name"],
+                "description": w.get("description", ""),
+                "questions": [
+                    {"id": q["id"], "text": q["text"], "answer": q["pro"], "helps": side}
+                    for q in w["questions"]
+                ],
+            })
+    return pool
+
+
+def witness_pool(case_pack: CasePack) -> List[Dict]:
+    return case_pack.witness_pool or legacy_pool(case_pack)
+
+
+def public_roster(case_pack: CasePack) -> List[Dict]:
+    """What every client sees before a witness is called: names and descriptions only."""
+    return [
+        {"id": w["id"], "name": w["name"], "description": w.get("description", "")}
+        for w in witness_pool(case_pack)
+    ]
 
 
 def case_view_for_role(case_pack: CasePack, role: RoleName) -> Dict:
+    view = {
+        "case_id": case_pack.case_id,
+        "title": case_pack.title,
+        "public_summary": case_pack.public_summary,
+        "witness_pool": public_roster(case_pack),
+    }
     if role == "JUDGE":
-        return {
-            "case_id": case_pack.case_id,
-            "title": case_pack.title,
-            "public_summary": case_pack.public_summary,
-            "questions_pool": case_pack.questions_pool,
-        }
-    if role == "PROSECUTOR":
-        return {
-            "case_id": case_pack.case_id,
-            "title": case_pack.title,
-            "public_summary": case_pack.public_summary,
-            "private": case_pack.prosecutor_private,
-            "witnesses": _strip_witnesses(case_pack.witnesses.get("PROSECUTOR", [])),
-        }
-    if role == "DEFENDANT":
-        return {
-            "case_id": case_pack.case_id,
-            "title": case_pack.title,
-            "public_summary": case_pack.public_summary,
-            "private": case_pack.defendant_private,
-            "witnesses": _strip_witnesses(case_pack.witnesses.get("DEFENDANT", [])),
-        }
-    raise ValueError("Invalid role")
+        view["questions_pool"] = case_pack.questions_pool
+    elif role == "PROSECUTOR":
+        view["private"] = case_pack.prosecutor_private
+    elif role == "DEFENDANT":
+        view["private"] = case_pack.defendant_private
+    else:
+        raise ValueError("Invalid role")
+    return view
 
 
-def get_witness(case_pack: CasePack, role: str, witness_id: str) -> Optional[Dict]:
-    """Full witness dict (with pro/anti answers) for a given side, or None."""
-    for w in case_pack.witnesses.get(role, []):
+def get_witness(case_pack: CasePack, witness_id: str) -> Optional[Dict]:
+    """Full witness dict (with fixed answers) from the case's pool, or None."""
+    for w in witness_pool(case_pack):
         if w["id"] == witness_id:
             return w
     return None
+
+
+def case_list() -> List[Dict]:
+    """Every case's id and title, for the lobby's case picker."""
+    return [{"case_id": c.case_id, "title": c.title} for c in CASES]

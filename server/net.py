@@ -4,6 +4,7 @@ Kept in its own module so the lobby/room handlers can live outside main.py
 without a circular import.
 """
 import rooms
+from cases import case_list
 
 # client_id -> room_id
 CLIENT_ROOMS: dict[str, str] = {}
@@ -32,8 +33,9 @@ async def broadcast_player_list(room):
         "room_status": room.room_status,
         "settings": {
             "voice_chat_enabled": room.voice_chat_enabled,
-            "witness_bias": room.witness_bias,
+            "case_id": room.selected_case_id,
         },
+        "cases": case_list(),
     })
 
 
@@ -61,12 +63,6 @@ async def remove_player_from_room(client_id: str):
         return
 
     await broadcast_player_list(room)
-
-
-async def dismiss_active_witness(room, role: str):
-    """If `role` has a witness on the stand, walk them off for everyone."""
-    if role in room.witnesses_called:
-        await broadcast(room, "WITNESS_DISMISSED", {"role": role})
 
 
 def username_exists(room, username: str) -> bool:

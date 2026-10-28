@@ -1,6 +1,8 @@
 """Room lifecycle handlers: create / join / list. Kept out of main.py."""
 import rooms
 from models import Player
+from cases import case_list
+import witness
 from net import (
     CLIENT_ROOMS,
     send,
@@ -131,6 +133,27 @@ async def handle_set_appearance(ws, client_id: str, payload: dict):
     await broadcast_player_list(room)
 
 
+async def handle_set_case(ws, client_id: str, payload: dict):
+    """Host picks the case for the next game. An empty case_id means random."""
+    if client_id not in CLIENT_ROOMS:
+        return
+    room = rooms.get_room(CLIENT_ROOMS[client_id])
+    if room is None:
+        return
+    if room.host_id != client_id:
+        await send(ws, "ERROR", {"reason": "NOT_HOST"})
+        return
+    if room.room_status != "LOBBY":
+        await send(ws, "ERROR", {"reason": "NOT_IN_LOBBY"})
+        return
+    case_id = str(payload.get("case_id") or "")
+    if case_id and case_id not in {c["case_id"] for c in case_list()}:
+        await send(ws, "ERROR", {"reason": "UNKNOWN_CASE"})
+        return
+    room.selected_case_id = case_id
+    await broadcast_player_list(room)
+
+
 async def handle_leave_room(ws, client_id: str):
     # a deliberate leave is handled exactly like a disconnect: drop the player,
     # hand off host if needed, delete the room if it empties, update the rest.
@@ -154,9 +177,7 @@ async def handle_rematch(ws, client_id: str, payload: dict):
     room.room_status = "LOBBY"
     room.openings = {}
     room.evidence = []
-    room.witness_turn = None
-    room.witnesses_called = {}
-    room.witness_questions_asked = {}
+    witness.reset(room)
     room.result = None
     room.debate = []
     room.chat = []

@@ -22,7 +22,7 @@ func _ready() -> void:
 				+ "information. Argue it out through the phases:\n\n"
 				+ "• [b]Opening[/b] — each side states its case\n"
 				+ "• [b]Evidence[/b] — reveal evidence\n"
-				+ "• [b]Witnesses[/b] — each side calls one witness and asks 3 questions\n"
+				+ "• [b]Witnesses[/b] — the sides take turns calling 3 witnesses each\n"
 				+ "• [b]Debate[/b] — free argument; the judge may ask questions\n"
 				+ "• [b]Verdict[/b] — the judge decides\n\n"
 				+ "The judge is scored on whether the verdict matches the real truth."
@@ -31,7 +31,8 @@ func _ready() -> void:
 			"title": "The Judge", "color": "3b82f6",
 			"body": "You run the trial and decide the outcome.\n\n"
 				+ "• You see the [b]public[/b] case file, not either side's secrets.\n"
-				+ "• Use [b]Advance[/b] to move the trial through its phases.\n"
+				+ "• Use [b]Advance[/b] to move the trial through its phases. In the Witness "
+				+ "phase, [b]Next[/b] ends each side's turn.\n"
 				+ "• In Debate you can ask the suggested questions and weigh both arguments.\n"
 				+ "• Finally you deliver [b]GUILTY[/b] or [b]NOT GUILTY[/b].\n\n"
 				+ "You win by reaching the [b]true[/b] verdict — not just the better-argued one. "
@@ -42,9 +43,10 @@ func _ready() -> void:
 			"body": "You argue that the defendant is [b]guilty[/b].\n\n"
 				+ "• You have a [b]private brief[/b]: the strongest attacks and the weaknesses to avoid.\n"
 				+ "• Reveal evidence that builds your timeline and motive.\n"
-				+ "• In the Witness phase you call [b]one[/b] of your witnesses and ask [b]3[/b] questions.\n"
-				+ "• Each answer is a gamble: the witness helps or hurts you based on the room's "
-				+ "[b]witness bias[/b] setting.\n\n"
+				+ "• In the Witness phase the sides take turns calling from one list of about 20. "
+				+ "You call [b]3[/b] and ask each of them [b]2[/b] of their 3 questions.\n"
+				+ "• Answers are fixed, but not every witness is on your side. Your case file has "
+				+ "hints about who will help. A witness can only be called once.\n\n"
 				+ "Close every escape route the defense opens."
 		},
 		{
@@ -52,8 +54,8 @@ func _ready() -> void:
 			"body": "You argue that you are [b]not guilty[/b].\n\n"
 				+ "• Your [b]private brief[/b] has your alibi, its holes, and alternate suspects.\n"
 				+ "• You don't have to prove innocence — just keep [b]reasonable doubt[/b] alive.\n"
-				+ "• In the Witness phase you call [b]one[/b] witness and ask [b]3[/b] questions "
-				+ "(same bias gamble as the prosecution).\n\n"
+				+ "• You call [b]3[/b] witnesses, taking turns with the prosecution. Read the hints "
+				+ "in your file: some witnesses who look friendly will hurt you.\n\n"
 				+ "Point at who else had motive, and never oversell a shaky alibi."
 		},
 	]

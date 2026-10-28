@@ -50,7 +50,8 @@ class GameRoom:
     evidence: List[Dict] = field(default_factory=list)        # submitted evidence cards
 
     # witness system
-    witness_bias: int = 50                                    # 0-100 % chance a witness answers "pro" the caller
     witness_turn: Optional[str] = None                        # "PROSECUTOR" / "DEFENDANT" / None
-    witnesses_called: Dict[str, str] = field(default_factory=dict)          # role -> witness_id
-    witness_questions_asked: Dict[str, list] = field(default_factory=dict)  # role -> [question_id, ...]
+    witness_turn_index: int = 0                               # position in witness.TURN_ORDER
+    called_witnesses: Dict[str, Dict] = field(default_factory=dict)   # witness_id -> {role, turn}
+    active_witness: Optional[Dict] = None                     # {role, witness_id, asked: [question_id]}
+    selected_case_id: str = ""                                # host's pick in the lobby; "" = random

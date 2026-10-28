@@ -238,11 +238,12 @@ visible = false
 layout_mode = 1
 anchors_preset = -1
 anchor_left = 0.22
-anchor_top = 0.78
+anchor_top = 1.0
 anchor_right = 0.78
 anchor_bottom = 1.0
+offset_bottom = -6.0
 grow_horizontal = 2
-grow_vertical = 2
+grow_vertical = 0
 theme_override_constants/separation = 4
 
 [node name="WitnessStatus" type="Label" parent="WitnessArea" unique_id=1900000004]
@@ -258,6 +259,106 @@ theme_override_constants/separation = 6
 [node name="QuestionButtons" type="VBoxContainer" parent="WitnessArea" unique_id=1900000006]
 layout_mode = 2
 theme_override_constants/separation = 4
+
+[node name="WitnessPicker" type="ColorRect" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.03, 0.03, 0.06, 0.84)
+
+[node name="Board" type="NinePatchRect" parent="WitnessPicker"]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 110.0
+offset_top = 34.0
+offset_right = -110.0
+offset_bottom = -20.0
+texture = ExtResource("10_board")
+patch_margin_left = 12
+patch_margin_top = 12
+patch_margin_right = 12
+patch_margin_bottom = 12
+
+[node name="Paper" type="NinePatchRect" parent="WitnessPicker/Board"]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = 30.0
+offset_right = -24.0
+offset_bottom = -24.0
+texture = ExtResource("11_paper")
+patch_margin_left = 6
+patch_margin_top = 6
+patch_margin_right = 6
+patch_margin_bottom = 6
+
+[node name="Margin" type="MarginContainer" parent="WitnessPicker/Board/Paper"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_constants/margin_left = 30
+theme_override_constants/margin_top = 34
+theme_override_constants/margin_right = 30
+theme_override_constants/margin_bottom = 16
+
+[node name="VBox" type="VBoxContainer" parent="WitnessPicker/Board/Paper/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Title" type="Label" parent="WitnessPicker/Board/Paper/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.17, 0.12, 0.09, 1)
+theme_override_font_sizes/font_size = 30
+text = "Witness List"
+
+[node name="Sub" type="Label" parent="WitnessPicker/Board/Paper/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.4, 0.31, 0.23, 1)
+text = ""
+autowrap_mode = 2
+
+[node name="Scroll" type="ScrollContainer" parent="WitnessPicker/Board/Paper/Margin/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Grid" type="GridContainer" parent="WitnessPicker/Board/Paper/Margin/VBox/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+columns = 2
+
+[node name="Footer" type="HBoxContainer" parent="WitnessPicker/Board/Paper/Margin/VBox"]
+layout_mode = 2
+alignment = 2
+
+[node name="CloseBtn" type="Button" parent="WitnessPicker/Board/Paper/Margin/VBox/Footer"]
+custom_minimum_size = Vector2(160, 44)
+layout_mode = 2
+text = "Close the List"
+
+[node name="Clip" type="TextureRect" parent="WitnessPicker/Board"]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -66.0
+offset_top = -14.0
+offset_right = 66.0
+offset_bottom = 40.0
+mouse_filter = 2
+texture = ExtResource("12_clip")
 
 [node name="BriefingOverlay" type="ColorRect" parent="."]
 visible = false

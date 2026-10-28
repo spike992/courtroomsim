@@ -201,26 +201,17 @@ text = "Host settings"
 layout_mode = 2
 text = "Voice chat"
 
-[node name="WitnessBiasRow" type="HBoxContainer" parent="Margin/VBox/SettingsPanel"]
+[node name="CaseRow" type="HBoxContainer" parent="Margin/VBox/SettingsPanel"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="WitnessBiasLabel" type="Label" parent="Margin/VBox/SettingsPanel/WitnessBiasRow"]
+[node name="CaseLabel" type="Label" parent="Margin/VBox/SettingsPanel/CaseRow"]
 layout_mode = 2
-text = "Witness bias"
+text = "Case"
 
-[node name="WitnessBiasSlider" type="HSlider" parent="Margin/VBox/SettingsPanel/WitnessBiasRow"]
+[node name="CasePicker" type="OptionButton" parent="Margin/VBox/SettingsPanel/CaseRow"]
 layout_mode = 2
 size_flags_horizontal = 3
-size_flags_vertical = 4
-min_value = 0.0
-max_value = 100.0
-step = 1.0
-value = 50.0
-
-[node name="WitnessBiasValue" type="Label" parent="Margin/VBox/SettingsPanel/WitnessBiasRow"]
-layout_mode = 2
-text = "50%"
 
 [node name="StartBtn" type="Button" parent="Margin/VBox"]
 custom_minimum_size = Vector2(0, 44)

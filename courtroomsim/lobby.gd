@@ -8,8 +8,7 @@ extends Control
 @onready var copy_btn: Button    = $Margin/VBox/RoomBar/CopyBtn
 @onready var ready_btn: CheckButton = $Margin/VBox/ReadyBtn
 @onready var voice_toggle: CheckButton = $Margin/VBox/SettingsPanel/VoiceToggle
-@onready var witness_slider: HSlider = $Margin/VBox/SettingsPanel/WitnessBiasRow/WitnessBiasSlider
-@onready var witness_value: Label = $Margin/VBox/SettingsPanel/WitnessBiasRow/WitnessBiasValue
+@onready var case_picker: OptionButton = $Margin/VBox/SettingsPanel/CaseRow/CasePicker
 @onready var start_btn: Button   = $Margin/VBox/StartBtn
 @onready var leave_btn: Button   = $Margin/VBox/LeaveBtn
 @onready var character_btn: Button = $Margin/VBox/CharacterBtn
@@ -33,7 +32,7 @@ func _ready() -> void:
 	copy_btn.pressed.connect(_on_copy)
 	ready_btn.toggled.connect(func(on): NetworkManager.send("SET_READY", {"ready": on}))
 	voice_toggle.toggled.connect(func(on): NetworkManager.send("SET_VOICE_CHAT", {"enabled": on}))
-	witness_slider.value_changed.connect(_on_witness_bias_changed)
+	case_picker.item_selected.connect(_on_case_selected)
 	start_btn.pressed.connect(func(): NetworkManager.send("START_GAME", {}))
 	leave_btn.pressed.connect(_on_leave_pressed)
 	character_btn.pressed.connect(func():
@@ -75,9 +74,8 @@ func _on_leave_pressed() -> void:
 	GameState.last_player_list = {}
 	SceneRouter.goto("menu")
 
-func _on_witness_bias_changed(value: float) -> void:
-	witness_value.text = "%d%%" % int(value)
-	NetworkManager.send("SET_WITNESS_BIAS", {"value": int(value)})
+func _on_case_selected(index: int) -> void:
+	NetworkManager.send("SET_CASE", {"case_id": str(case_picker.get_item_metadata(index))})
 
 # --------------------------------------------------
 
@@ -135,7 +133,7 @@ func _render(p: Dictionary) -> void:
 	voice_toggle.button_pressed = settings.get("voice_chat_enabled", false)
 	voice_toggle.set_block_signals(false)
 	voice_toggle.disabled = not GameState.is_host
-	_sync_witness_bias(int(settings.get("witness_bias", 50)))
+	_sync_case_picker(p.get("cases", []), str(settings.get("case_id", "")))
 
 	# start button (host only, all seated + all ready)
 	var all_seated := by_role.size() == 3
@@ -146,13 +144,20 @@ func _render(p: Dictionary) -> void:
 	if status_label.text == "" or status_label.text.begins_with("Room"):
 		status_label.text = "Waiting for players..." if not (all_seated and all_ready) else "Ready to start!"
 
-func _sync_witness_bias(bias: int) -> void:
-	GameState.witness_bias = bias
-	witness_slider.set_block_signals(true)
-	witness_slider.value = bias
-	witness_slider.set_block_signals(false)
-	witness_value.text = "%d%%" % bias
-	witness_slider.editable = GameState.is_host
+## Case dropdown: "Random case" first, then every case title. Only the host can change it.
+func _sync_case_picker(cases: Array, selected: String) -> void:
+	case_picker.set_block_signals(true)
+	case_picker.clear()
+	case_picker.add_item("Random case")
+	case_picker.set_item_metadata(0, "")
+	for c in cases:
+		case_picker.add_item(str(c.get("title", "")))
+		case_picker.set_item_metadata(case_picker.item_count - 1, str(c.get("case_id", "")))
+	for i in case_picker.item_count:
+		if str(case_picker.get_item_metadata(i)) == selected:
+			case_picker.select(i)
+	case_picker.set_block_signals(false)
+	case_picker.disabled = not GameState.is_host
 
 func _err_text(reason: String) -> String:
 	match reason:
@@ -160,4 +165,5 @@ func _err_text(reason: String) -> String:
 		"NOT_ALL_READY": return "Everyone must be ready."
 		"ROLES_NOT_READY": return "All three seats must be filled."
 		"NOT_HOST": return "Only the host can do that."
+		"UNKNOWN_CASE": return "That case no longer exists."
 		_: return "Error: %s" % reason

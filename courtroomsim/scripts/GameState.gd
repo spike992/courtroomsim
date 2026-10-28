@@ -18,9 +18,10 @@ var room_name: String = ""
 var current_phase: String = ""
 
 # witness system
-var witness_bias: int = 50            # lobby setting (0-100)
-var my_witnesses: Array = []          # this player's callable roster (stripped)
+var witness_pool: Array = []          # every witness in the case: {id, name, description}
+var called_witnesses: Dictionary = {} # witness_id -> role that called them
 var witness_turn: String = ""         # whose turn to call: PROSECUTOR / DEFENDANT / ""
+var witness_round: int = 0            # 1..3 during the WITNESS phase
 
 # character (cosmetic)
 var character: int = 0                  # chosen preset id (see Characters.gd)
