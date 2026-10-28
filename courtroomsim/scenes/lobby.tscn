@@ -32,7 +32,7 @@ theme_override_constants/separation = 12
 
 [node name="TitleLabel" type="Label" parent="Margin/VBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 28
+theme_override_font_sizes/font_size = 30
 text = "Lobby"
 
 [node name="StatusLabel" type="Label" parent="Margin/VBox"]
@@ -76,7 +76,7 @@ theme_override_constants/separation = 6
 [node name="RoleLabel" type="Label" parent="Margin/VBox/Seats/JudgeSeat/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.231, 0.51, 0.965, 1)
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 20
 text = "JUDGE"
 horizontal_alignment = 1
 
@@ -113,7 +113,7 @@ theme_override_constants/separation = 6
 [node name="RoleLabel" type="Label" parent="Margin/VBox/Seats/ProsecutorSeat/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.937, 0.267, 0.267, 1)
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 20
 text = "PROSECUTOR"
 horizontal_alignment = 1
 
@@ -150,7 +150,7 @@ theme_override_constants/separation = 6
 [node name="RoleLabel" type="Label" parent="Margin/VBox/Seats/DefendantSeat/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.133, 0.773, 0.369, 1)
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 20
 text = "DEFENDANT"
 horizontal_alignment = 1
 

@@ -84,12 +84,12 @@ theme_override_constants/separation = 6
 
 [node name="PhaseLabel" type="Label" parent="LeftPanel/VBox" unique_id=770124643]
 layout_mode = 2
-theme_override_font_sizes/font_size = 11
+theme_override_font_sizes/font_size = 20
 
 [node name="ChatLog" type="RichTextLabel" parent="LeftPanel/VBox" unique_id=444246210]
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_font_sizes/normal_font_size = 12
+theme_override_font_sizes/normal_font_size = 20
 bbcode_enabled = true
 scroll_following = true
 
@@ -227,7 +227,7 @@ grow_horizontal = 2
 theme_override_colors/font_color = Color(0.96, 0.94, 0.88, 1)
 theme_override_colors/font_outline_color = Color(0.08, 0.05, 0.04, 1)
 theme_override_constants/outline_size = 6
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 20
 text = "Witness"
 horizontal_alignment = 1
 vertical_alignment = 2
@@ -247,7 +247,7 @@ theme_override_constants/separation = 4
 
 [node name="WitnessStatus" type="Label" parent="WitnessArea" unique_id=1900000004]
 layout_mode = 2
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 20
 text = ""
 autowrap_mode = 2
 
@@ -316,7 +316,7 @@ theme_override_constants/separation = 8
 [node name="Title" type="Label" parent="BriefingOverlay/Board/Paper/Margin/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.17, 0.12, 0.09, 1)
-theme_override_font_sizes/font_size = 26
+theme_override_font_sizes/font_size = 30
 text = ""
 autowrap_mode = 2
 
@@ -330,8 +330,8 @@ autowrap_mode = 2
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_colors/default_color = Color(0.17, 0.12, 0.09, 1)
-theme_override_font_sizes/normal_font_size = 15
-theme_override_font_sizes/bold_font_size = 15
+theme_override_font_sizes/normal_font_size = 20
+theme_override_font_sizes/bold_font_size = 20
 bbcode_enabled = true
 
 [node name="Footer" type="HBoxContainer" parent="BriefingOverlay/Board/Paper/Margin/VBox"]
@@ -359,7 +359,7 @@ text = "Close the File"
 [node name="Tip" type="Label" parent="BriefingOverlay/Board/Paper/Margin/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.45, 0.37, 0.29, 1)
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 20
 text = "“You don't have to follow the case file word for word. Roleplay it: a convincing performance beats a perfect script.”"
 horizontal_alignment = 1
 autowrap_mode = 2
@@ -401,7 +401,7 @@ mouse_filter = 2
 theme_override_colors/font_color = Color(0.96, 0.95, 0.9, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 10
-theme_override_font_sizes/font_size = 48
+theme_override_font_sizes/font_size = 50
 text = ""
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -428,7 +428,7 @@ theme_override_constants/separation = 18
 [node name="VsLabel" type="Label" parent="IntroOverlay/Center/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.7, 0.7, 0.8, 1)
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 20
 text = ""
 horizontal_alignment = 1
 
@@ -441,6 +441,6 @@ autowrap_mode = 2
 
 [node name="RoleLabel" type="Label" parent="IntroOverlay/Center/VBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 28
+theme_override_font_sizes/font_size = 30
 text = ""
 horizontal_alignment = 1

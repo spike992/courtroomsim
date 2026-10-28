@@ -29,7 +29,7 @@ theme_override_constants/separation = 16
 
 [node name="Title" type="Label" parent="Center/VBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 28
+theme_override_font_sizes/font_size = 30
 text = "Your Character"
 
 [node name="Body" type="HBoxContainer" parent="Center/VBox"]
@@ -52,7 +52,7 @@ stretch_mode = 5
 
 [node name="Name" type="Label" parent="Center/VBox/Body/Preview"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 20
 text = ""
 horizontal_alignment = 1
 
@@ -75,7 +75,7 @@ columns = 2
 [node name="OutfitNote" type="Label" parent="Center/VBox/Body/Pick"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.5, 0.5, 0.58, 1)
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 20
 text = "Outfits — coming soon"
 
 [node name="Row" type="HBoxContainer" parent="Center/VBox"]

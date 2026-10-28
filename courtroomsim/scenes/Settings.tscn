@@ -29,7 +29,7 @@ theme_override_constants/separation = 12
 
 [node name="Title" type="Label" parent="Center/VBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 28
+theme_override_font_sizes/font_size = 30
 text = "Settings"
 
 [node name="Master" type="HBoxContainer" parent="Center/VBox"]

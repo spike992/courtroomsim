@@ -20,10 +20,10 @@ func _ready() -> void:
 
 	role_label.text = ROLE_TEXT.get(role, role)
 	role_label.add_theme_color_override("font_color", color)
-	role_label.add_theme_font_size_override("font_size", 48)
+	role_label.add_theme_font_size_override("font_size", 50)
 
 	sub_label.add_theme_color_override("font_color", Color(0.7, 0.7, 0.7))
-	sub_label.add_theme_font_size_override("font_size", 18)
+	sub_label.add_theme_font_size_override("font_size", 20)
 
 	# fade in
 	modulate.a = 0.0

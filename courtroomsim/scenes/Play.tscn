@@ -34,7 +34,7 @@ theme_override_constants/separation = 10
 
 [node name="Title" type="Label" parent="Scroll/VBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 28
+theme_override_font_sizes/font_size = 30
 text = "Play"
 
 [node name="Status" type="Label" parent="Scroll/VBox"]
@@ -48,7 +48,7 @@ theme_override_constants/separation = 4
 
 [node name="Head" type="Label" parent="Scroll/VBox/Create"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 20
 text = "Create a room"
 
 [node name="NameInput" type="LineEdit" parent="Scroll/VBox/Create"]
@@ -80,7 +80,7 @@ theme_override_constants/separation = 4
 
 [node name="Head" type="Label" parent="Scroll/VBox/JoinById"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 20
 text = "Join by ID"
 
 [node name="IdInput" type="LineEdit" parent="Scroll/VBox/JoinById"]
@@ -110,7 +110,7 @@ layout_mode = 2
 [node name="Head" type="Label" parent="Scroll/VBox/Browse/Header"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 20
 text = "Public rooms"
 
 [node name="RefreshBtn" type="Button" parent="Scroll/VBox/Browse/Header"]
