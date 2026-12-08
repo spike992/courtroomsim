@@ -8,6 +8,7 @@
 [ext_resource type="Texture2D" path="res://assets/ui/clipboard_clip.png" id="12_clip"]
 [ext_resource type="Texture2D" path="res://assets/ui/paperclip.png" id="13_pclip"]
 [ext_resource type="Texture2D" path="res://assets/characters/witness.png" id="14_witness"]
+[ext_resource type="Script" path="res://scripts/CaseMap.gd" id="15_casemap"]
 
 [node name="GameScreen" type="Control" unique_id=823003143]
 layout_mode = 3
@@ -105,6 +106,11 @@ theme_override_constants/separation = 4
 [node name="CaseDetailsBtn" type="Button" parent="TopBar" unique_id=2019593812]
 layout_mode = 2
 text = "Case Details"
+
+[node name="MapBtn" type="Button" parent="TopBar"]
+visible = false
+layout_mode = 2
+text = "Map"
 
 [node name="HelpBtn" type="Button" parent="TopBar" unique_id=1321938355]
 layout_mode = 2
@@ -445,6 +451,12 @@ size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.55, 0.18, 0.15, 1)
 text = ""
 
+[node name="FileMapBtn" type="Button" parent="BriefingOverlay/Board/Paper/Margin/VBox/Footer"]
+visible = false
+custom_minimum_size = Vector2(100, 44)
+layout_mode = 2
+text = "Map"
+
 [node name="BeginBtn" type="Button" parent="BriefingOverlay/Board/Paper/Margin/VBox/Footer"]
 custom_minimum_size = Vector2(200, 44)
 layout_mode = 2
@@ -488,6 +500,99 @@ offset_right = 55.0
 offset_bottom = 86.0
 mouse_filter = 2
 texture = ExtResource("13_pclip")
+
+[node name="MapOverlay" type="ColorRect" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.03, 0.03, 0.06, 0.84)
+
+[node name="Board" type="NinePatchRect" parent="MapOverlay"]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 70.0
+offset_top = 34.0
+offset_right = -70.0
+offset_bottom = -20.0
+texture = ExtResource("10_board")
+patch_margin_left = 12
+patch_margin_top = 12
+patch_margin_right = 12
+patch_margin_bottom = 12
+
+[node name="Paper" type="NinePatchRect" parent="MapOverlay/Board"]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = 30.0
+offset_right = -24.0
+offset_bottom = -24.0
+texture = ExtResource("11_paper")
+patch_margin_left = 6
+patch_margin_top = 6
+patch_margin_right = 6
+patch_margin_bottom = 6
+
+[node name="Margin" type="MarginContainer" parent="MapOverlay/Board/Paper"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 34
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 14
+
+[node name="VBox" type="VBoxContainer" parent="MapOverlay/Board/Paper/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Header" type="HBoxContainer" parent="MapOverlay/Board/Paper/Margin/VBox"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="MapOverlay/Board/Paper/Margin/VBox/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.17, 0.12, 0.09, 1)
+theme_override_font_sizes/font_size = 30
+text = "Map"
+
+[node name="CloseBtn" type="Button" parent="MapOverlay/Board/Paper/Margin/VBox/Header"]
+custom_minimum_size = Vector2(140, 40)
+layout_mode = 2
+text = "Close Map"
+
+[node name="Sub" type="Label" parent="MapOverlay/Board/Paper/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.4, 0.31, 0.23, 1)
+text = "Hover over a place to see what it is and how long it takes to get elsewhere."
+autowrap_mode = 2
+
+[node name="CaseMap" type="Control" parent="MapOverlay/Board/Paper/Margin/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+script = ExtResource("15_casemap")
+
+[node name="Clip" type="TextureRect" parent="MapOverlay/Board"]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -66.0
+offset_top = -14.0
+offset_right = 66.0
+offset_bottom = 40.0
+mouse_filter = 2
+texture = ExtResource("12_clip")
 
 [node name="PhaseBanner" type="Label" parent="."]
 visible = false

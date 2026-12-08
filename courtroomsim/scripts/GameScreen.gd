@@ -38,6 +38,10 @@ extends Control
 @onready var witness_picker: ColorRect       = $WitnessPicker
 @onready var picker_sub: Label               = $WitnessPicker/Board/Paper/Margin/VBox/Sub
 @onready var picker_grid: GridContainer      = $WitnessPicker/Board/Paper/Margin/VBox/Scroll/Grid
+@onready var map_btn: Button                 = $TopBar/MapBtn
+@onready var file_map_btn: Button            = $BriefingOverlay/Board/Paper/Margin/VBox/Footer/FileMapBtn
+@onready var map_overlay: ColorRect          = $MapOverlay
+@onready var case_map: CaseMap               = $MapOverlay/Board/Paper/Margin/VBox/CaseMap
 
 const ROLE_COLOR := {
 	"JUDGE": "3b82f6", "PROSECUTOR": "ef4444", "DEFENDANT": "22c55e"
@@ -101,6 +105,13 @@ func _ready() -> void:
 	witness_picker.visible = false
 	$WitnessPicker/Board/Paper/Margin/VBox/Footer/CloseBtn.pressed.connect(func(): witness_picker.visible = false)
 	begin_btn.pressed.connect(_on_begin_trial)
+
+	# the map: only for cases that define one; opens over the case file too
+	map_overlay.visible = false
+	map_btn.pressed.connect(_show_map)
+	file_map_btn.pressed.connect(_show_map)
+	$MapOverlay/Board/Paper/Margin/VBox/Header/CloseBtn.pressed.connect(func(): map_overlay.visible = false)
+	_load_map()
 	close_file_btn.pressed.connect(func(): briefing_overlay.visible = false)
 
 	# voice: push-to-talk button, the judge's gavel on the other two panels
@@ -460,6 +471,18 @@ func _show_case_details() -> void:
 	begin_btn.visible = false
 	close_file_btn.visible = true
 	briefing_overlay.visible = true
+
+func _load_map() -> void:
+	var data = GameState.case_payload.get("map", {})
+	var has_map: bool = data is Dictionary and not data.is_empty()
+	map_btn.visible = has_map
+	file_map_btn.visible = has_map
+	if has_map:
+		case_map.set_map(data)
+
+func _show_map() -> void:
+	if case_map.has_map():
+		map_overlay.visible = true
 
 func _fill_case_file() -> void:
 	briefing_title.text = str(GameState.case_payload.get("title", ""))
