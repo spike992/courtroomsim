@@ -12,3 +12,7 @@ courtroomsim/android/
 # OS / editor
 .DS_Store
 Thumbs.db
+
+# Steam
+steam_appid.txt
+steam/output/
