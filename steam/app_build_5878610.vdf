@@ -1,0 +1,18 @@
+// SteamPipe app build for Plead the Fib (AppID 5878610). See steam/README.md.
+// Paths are relative to this file. Never put logins or keys in this file.
+"AppBuild"
+{
+	"AppID" "5878610"
+	"Desc" "Plead the Fib Windows build" // internal note, shown on the Builds page
+
+	"ContentRoot" "..\..\exe\" // Windows export folder, relative to this file: steam\ -> repo -> its parent folder -> exe\
+	"BuildOutput" "output\" // logs + build cache -> steam\output\ (git-ignored)
+
+	"Preview" "0" // "1" = dry run: lists what would be uploaded, uploads nothing
+	"SetLive" "" // empty on purpose: set the build live by hand in Steamworks
+
+	"Depots"
+	{
+		"5878611" "depot_build_5878611.vdf" // Windows depot: confirm the ID in Steamworks > SteamPipe > Depots
+	}
+}

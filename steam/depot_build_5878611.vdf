@@ -1,0 +1,17 @@
+// SteamPipe depot build: Windows depot of Plead the Fib. See steam/README.md.
+// Uses the ContentRoot from app_build_5878610.vdf (the Windows export folder).
+"DepotBuildConfig"
+{
+	"DepotID" "5878611" // confirm in Steamworks > SteamPipe > Depots
+
+	"FileMapping"
+	{
+		"LocalPath" "*" // everything in the export folder...
+		"DepotPath" "." // ...into the root of the install folder
+		"recursive" "1"
+	}
+
+	"FileExclusion" "*.pdb" // debug symbols
+	"FileExclusion" "steam_appid.txt" // local testing only; Steam provides the AppID
+	"FileExclusion" "server.cfg" // dev override of the server URL; release builds already use Railway
+}
