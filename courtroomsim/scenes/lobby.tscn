@@ -58,6 +58,11 @@ text = "—"
 layout_mode = 2
 text = "Copy"
 
+[node name="InviteBtn" type="Button" parent="Margin/VBox/RoomBar"]
+visible = false
+layout_mode = 2
+text = "Invite Steam friend"
+
 [node name="Sep1" type="HSeparator" parent="Margin/VBox"]
 layout_mode = 2
 

@@ -19,6 +19,7 @@ extends Control
 
 var _rooms: Array = []
 var _selected_id: String = ""
+var _join_pw: String = ""   # password we sent; kept for Steam invites once we're in
 
 const ERR_TEXT := {
 	"ROOM_NOT_FOUND": "No room with that ID.",
@@ -46,6 +47,13 @@ func _ready() -> void:
 	status.text = "Playing as %s" % GameState.username
 	_refresh()
 
+	# a Steam invite brought us here: join that room through the normal join-by-ID flow
+	var invite: Dictionary = SteamManager.take_pending_join()
+	if not invite.is_empty():
+		id_input.text = str(invite.get("room", ""))
+		join_pw_input.text = str(invite.get("password", ""))
+		_on_join_id()
+
 func _on_create() -> void:
 	var rname := name_input.text.strip_edges()
 	if rname == "":
@@ -58,6 +66,7 @@ func _on_create() -> void:
 		"password": pw_input.text,
 		"is_public": public_toggle.button_pressed,
 	})
+	_join_pw = pw_input.text
 	status.text = "Creating room..."
 
 func _on_join_id() -> void:
@@ -71,6 +80,7 @@ func _on_join_id() -> void:
 		"appearance": GameState.appearance(),
 		"password": join_pw_input.text,
 	})
+	_join_pw = join_pw_input.text
 	status.text = "Joining..."
 
 func _refresh() -> void:
@@ -83,6 +93,7 @@ func _on_message(msg: Dictionary) -> void:
 			_populate(p.get("rooms", []))
 		"ROOM_JOINED":
 			GameState.room_code = p.get("room_id", "")
+			GameState.room_password = _join_pw
 			GameState.role = ""
 			SceneRouter.goto("lobby")
 		"ERROR":
@@ -118,4 +129,5 @@ func _on_join_selected() -> void:
 		"appearance": GameState.appearance(),
 		"password": sel_pw.text,
 	})
+	_join_pw = sel_pw.text
 	status.text = "Joining..."

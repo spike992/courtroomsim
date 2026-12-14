@@ -3,6 +3,7 @@ extends Node
 var client_id: String = ""
 var username: String = ""
 var room_code: String = ""
+var room_password: String = ""   # what we typed to get in; put in Steam invites
 var role: String = ""
 var phase: String = ""
 var is_host: bool = false

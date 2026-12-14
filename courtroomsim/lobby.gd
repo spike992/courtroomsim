@@ -6,6 +6,7 @@ extends Control
 @onready var status_label: Label = $Margin/VBox/StatusLabel
 @onready var room_id_value: Label = $Margin/VBox/RoomBar/RoomIdValue
 @onready var copy_btn: Button    = $Margin/VBox/RoomBar/CopyBtn
+@onready var invite_btn: Button  = $Margin/VBox/RoomBar/InviteBtn
 @onready var ready_btn: CheckButton = $Margin/VBox/ReadyBtn
 @onready var voice_toggle: CheckButton = $Margin/VBox/SettingsPanel/VoiceToggle
 @onready var case_picker: OptionButton = $Margin/VBox/SettingsPanel/CaseRow/CasePicker
@@ -30,6 +31,9 @@ func _ready() -> void:
 
 	NetworkManager.message_received.connect(_on_message)
 	copy_btn.pressed.connect(_on_copy)
+	# Steam overlay invite (only when running through Steam)
+	invite_btn.visible = SteamManager.steam_enabled
+	invite_btn.pressed.connect(SteamManager.invite_friends)
 	ready_btn.toggled.connect(func(on): NetworkManager.send("SET_READY", {"ready": on}))
 	voice_toggle.toggled.connect(func(on): NetworkManager.send("SET_VOICE_CHAT", {"enabled": on}))
 	case_picker.item_selected.connect(_on_case_selected)

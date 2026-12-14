@@ -1,0 +1,9 @@
+"lang"
+{
+	"Language"	"english"
+	"Tokens"
+	{
+		"#Status_Lobby"	"In a lobby (%players%/3)"
+		"#Status_Trial"	"In a trial"
+	}
+}
