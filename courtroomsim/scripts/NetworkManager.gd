@@ -7,24 +7,30 @@ signal voice_received(sender_id: String, data: PackedByteArray)
 var socket := WebSocketPeer.new()
 var _state := WebSocketPeer.STATE_CLOSED
 
-const DEFAULT_URL := "ws://127.0.0.1:8000/ws"
+const LOCAL_URL := "ws://127.0.0.1:8000/ws"
+const RELEASE_URL := "wss://courtroomsim-production.up.railway.app/ws"
 
+## Which server to talk to, first match wins:
+##   1. a URL typed into Settings
+##   2. a server.cfg next to an exported exe (first line = URL)
+##   3. editor runs and debug exports: the local dev server
+##   4. release exports: the Railway server
 func _get_server_url() -> String:
-	# an explicit URL set in Settings wins everywhere
 	var ac := get_node_or_null("/root/AppConfig")
 	if ac and str(ac.server_url).strip_edges() != "":
 		return str(ac.server_url).strip_edges()
-	if OS.has_feature("editor"):
-		return DEFAULT_URL
-	var cfg_path := OS.get_executable_path().get_base_dir().path_join("server.cfg")
-	if FileAccess.file_exists(cfg_path):
-		var f := FileAccess.open(cfg_path, FileAccess.READ)
-		if f:
-			var url := f.get_line().strip_edges()
-			f.close()
-			if not url.is_empty():
-				return url
-	return DEFAULT_URL
+	if not OS.has_feature("editor"):
+		var cfg_path := OS.get_executable_path().get_base_dir().path_join("server.cfg")
+		if FileAccess.file_exists(cfg_path):
+			var f := FileAccess.open(cfg_path, FileAccess.READ)
+			if f:
+				var url := f.get_line().strip_edges()
+				f.close()
+				if not url.is_empty():
+					return url
+	if OS.has_feature("editor") or OS.is_debug_build():
+		return LOCAL_URL
+	return RELEASE_URL
 
 func _ready() -> void:
 	socket.connect_to_url(_get_server_url())

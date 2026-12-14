@@ -8,7 +8,7 @@ var master: float = 0.8   # 0..1 linear
 var music: float = 0.8
 var sfx: float = 0.8
 var fullscreen: bool = false
-var server_url: String = ""   # blank -> fall back to server.cfg / localhost default
+var server_url: String = ""   # blank -> server.cfg, else localhost (editor/debug) or Railway (release); see NetworkManager
 
 func _ready() -> void:
 	load_settings()
