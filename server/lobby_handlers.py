@@ -14,6 +14,15 @@ from net import (
 
 MAX_PLAYERS = 3
 MAX_PRESETS = 4   # keep in sync with PRESETS in courtroomsim/scripts/Characters.gd
+MAX_NAME_LENGTH = 20   # keep in sync with max_length on the client's name boxes (Boot.tscn, MainMenu.gd)
+
+
+def clean_username(raw):
+    """Trimmed player name, or None if it's empty or too long. Clients cap it too, but can't be trusted."""
+    name = str(raw or "").strip()
+    if not name or len(name) > MAX_NAME_LENGTH:
+        return None
+    return name
 
 
 def sanitize_appearance(raw) -> dict:
@@ -32,9 +41,10 @@ _ROLE_ROTATION = {"JUDGE": "PROSECUTOR", "PROSECUTOR": "DEFENDANT", "DEFENDANT":
 
 
 async def handle_create_room(ws, client_id: str, payload: dict):
-    username = (payload.get("username") or "").strip()
-    if not username:
-        await send(ws, "ERROR", {"reason": "MISSING_USERNAME"})
+    username = clean_username(payload.get("username"))
+    if username is None:
+        reason = "NAME_TOO_LONG" if str(payload.get("username") or "").strip() else "MISSING_USERNAME"
+        await send(ws, "ERROR", {"reason": reason})
         return
 
     name = (payload.get("name") or "").strip() or "Untitled Room"
@@ -61,9 +71,12 @@ async def handle_create_room(ws, client_id: str, payload: dict):
 
 async def handle_join_room(ws, client_id: str, payload: dict):
     room_id = payload.get("room_id") or payload.get("room_code")
-    username = (payload.get("username") or "").strip()
+    username = clean_username(payload.get("username"))
     password = payload.get("password") or ""
 
+    if username is None and str(payload.get("username") or "").strip():
+        await send(ws, "ERROR", {"reason": "NAME_TOO_LONG"})
+        return
     if not room_id or not username:
         await send(ws, "ERROR", {"reason": "MISSING_ROOM_OR_USERNAME"})
         return

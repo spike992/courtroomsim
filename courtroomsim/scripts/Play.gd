@@ -28,6 +28,7 @@ const ERR_TEXT := {
 	"USERNAME_ALREADY_EXISTS": "Your name is already taken in that room.",
 	"MISSING_ROOM_OR_USERNAME": "Missing room or name.",
 	"MISSING_USERNAME": "Set a name first (from the menu).",
+	"NAME_TOO_LONG": "Your name is too long (20 characters max). Change it from the menu.",
 }
 
 func _ready() -> void:
