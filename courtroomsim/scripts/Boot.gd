@@ -28,6 +28,10 @@ func _ready() -> void:
 func _show_name_entry() -> void:
 	status.text = "Welcome to Plead the Fib"
 	name_panel.visible = true
+	# no saved name yet: suggest the Steam name (still editable, cut to the name limit)
+	if name_input.text.strip_edges() == "" and SteamManager.steam_enabled:
+		name_input.text = SteamManager.persona_name.strip_edges().left(name_input.max_length)
+		name_input.caret_column = name_input.text.length()
 	name_input.grab_focus()
 
 func _on_continue() -> void:

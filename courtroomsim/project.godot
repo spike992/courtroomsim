@@ -22,6 +22,7 @@ driver/enable_input=true
 [autoload]
 
 AppConfig="*res://scripts/AppConfig.gd"
+SteamManager="*res://scripts/SteamManager.gd"
 GameManager="*uid://ckf25wo3qk5o0"
 NetworkManager="*uid://dkad383leoo8w"
 GameState="*uid://cvjea4c2h6802"
