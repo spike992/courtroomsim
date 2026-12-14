@@ -135,6 +135,23 @@ def public_roster(case_pack: CasePack) -> List[Dict]:
     ]
 
 
+# Coaching ("push on this", "ask about that") is kept in the case files for
+# authors but never sent: players get the facts and work out the tactics.
+COACHING_KEYS = {"key_attacks", "evidence_strategy", "weaknesses_to_watch", "strategy_hints", "how_to_use"}
+
+
+def facts_only(brief: Dict) -> Dict:
+    """A private brief with the coaching removed, one level of nesting deep."""
+    out = {}
+    for key, val in brief.items():
+        if key in COACHING_KEYS:
+            continue
+        if isinstance(val, dict):
+            val = {k: v for k, v in val.items() if k not in COACHING_KEYS}
+        out[key] = val
+    return out
+
+
 def case_view_for_role(case_pack: CasePack, role: RoleName) -> Dict:
     view = {
         "case_id": case_pack.case_id,
@@ -145,11 +162,11 @@ def case_view_for_role(case_pack: CasePack, role: RoleName) -> Dict:
     if case_pack.map:
         view["map"] = case_pack.map
     if role == "JUDGE":
-        view["questions_pool"] = case_pack.questions_pool
+        pass   # the judge gets only the public file (no suggested questions)
     elif role == "PROSECUTOR":
-        view["private"] = case_pack.prosecutor_private
+        view["private"] = facts_only(case_pack.prosecutor_private)
     elif role == "DEFENDANT":
-        view["private"] = case_pack.defendant_private
+        view["private"] = facts_only(case_pack.defendant_private)
     else:
         raise ValueError("Invalid role")
     return view

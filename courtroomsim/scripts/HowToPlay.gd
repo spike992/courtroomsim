@@ -15,7 +15,7 @@ func _ready() -> void:
 	_pages = [
 		{
 			"title": "How to Play", "color": "e8e4d8",
-			"body": "[b]Court of Lies[/b] is a 3-player courtroom game. One of you is the "
+			"body": "[b]Plead the Fib[/b] is a 3-player courtroom game. One of you is the "
 				+ "[color=#3b82f6]Judge[/color], one the [color=#ef4444]Prosecutor[/color], one the "
 				+ "[color=#22c55e]Defendant[/color].\n\n"
 				+ "Each case has a hidden truth — GUILTY or NOT GUILTY. You each get different private "

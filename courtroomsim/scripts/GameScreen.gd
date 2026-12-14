@@ -34,6 +34,9 @@ extends Control
 @onready var briefing_countdown: Label       = $BriefingOverlay/Board/Paper/Margin/VBox/Footer/Countdown
 @onready var begin_btn: Button               = $BriefingOverlay/Board/Paper/Margin/VBox/Footer/BeginBtn
 @onready var close_file_btn: Button          = $BriefingOverlay/Board/Paper/Margin/VBox/Footer/CloseBtn
+@onready var prev_page_btn: Button           = $BriefingOverlay/Board/Paper/Margin/VBox/Pager/PrevBtn
+@onready var next_page_btn: Button           = $BriefingOverlay/Board/Paper/Margin/VBox/Pager/NextBtn
+@onready var page_label: Label               = $BriefingOverlay/Board/Paper/Margin/VBox/Pager/PageLabel
 @onready var talk_btn: Button                = $TopBar/TalkBtn
 @onready var witness_picker: ColorRect       = $WitnessPicker
 @onready var picker_sub: Label               = $WitnessPicker/Board/Paper/Margin/VBox/Sub
@@ -65,7 +68,7 @@ const WITNESS_HEX := "e8dcc0"
 var _called_this_turn: bool = false
 var _questions_left: int = 0
 var _intro_played: bool = false
-var _type_queue: Array = []   # pending witness answers to type out, one at a time
+var _type_queue: Array = []   # pending log writes; witness answers are typed out, one at a time
 var _typing: bool = false
 var _briefing_token: int = 0   # bumps to cancel a stale countdown
 var _panel_by_role: Dictionary = {}
@@ -113,6 +116,12 @@ func _ready() -> void:
 	$MapOverlay/Board/Paper/Margin/VBox/Header/CloseBtn.pressed.connect(func(): map_overlay.visible = false)
 	_load_map()
 	close_file_btn.pressed.connect(func(): briefing_overlay.visible = false)
+	prev_page_btn.pressed.connect(_flip_page.bind(-1))
+	next_page_btn.pressed.connect(_flip_page.bind(1))
+	# a different window size fits a different amount per page
+	briefing_text.resized.connect(func():
+		if briefing_overlay.visible and not _flipping and not _file_sections.is_empty():
+			_repaginate())
 
 	# voice: push-to-talk button, the judge's gavel on the other two panels
 	_panel_by_role = {"JUDGE": judge_panel, "PROSECUTOR": prosecutor_panel, "DEFENDANT": defendant_panel}
@@ -401,9 +410,12 @@ func _ask_witness(question_id: String) -> void:
 func _on_witness_response(p: Dictionary) -> void:
 	var side: String = ROLE_TITLE.get(p.get("role", ""), "")
 	var hex: String = ROLE_COLOR.get(p.get("role", ""), "9ca3af")
-	# question line shows immediately; the answer is typed out
-	chat_log.append_text("[color=#%s][i]%s asks: %s[/i][/color]
-" % [hex, side, p.get("question_text", "")])
+	# question line shows as soon as it's its turn; the answer is typed out
+	_log_write("[color=#%s][i]%s asks: %s[/i][/color]\n" % [hex, side, p.get("question_text", "")])
+	var wname: String = str(p.get("witness_name", "Witness"))
+	_log_type("[color=#%s][b]%s:[/b] " % [WITNESS_HEX, wname],
+		str(p.get("response_text", "")).replace("[", ""),
+		"[/color]\n[color=#2a2a3a]──────────────[/color]\n\n")
 	_questions_left = int(p.get("remaining", 0))
 	if GameState.role == p.get("role", ""):
 		for q_btn in question_buttons.get_children():
@@ -412,24 +424,32 @@ func _on_witness_response(p: Dictionary) -> void:
 			q_btn.disabled = _questions_left == 0 or q_btn.get_meta("asked", false)
 	_refresh_witness_ui()
 
-	_type_queue.append(p)
+# Everything written to the log goes through one queue, so a line that
+# arrives while a witness answer is still being typed waits its turn
+# instead of landing in the middle of the answer.
+func _log_write(bbcode: String) -> void:
+	_type_queue.append({"now": bbcode})
+	if not _typing:
+		_process_type_queue()
+
+func _log_type(prefix: String, typed: String, suffix: String) -> void:
+	_type_queue.append({"prefix": prefix, "typed": typed, "suffix": suffix})
 	if not _typing:
 		_process_type_queue()
 
 func _process_type_queue() -> void:
 	_typing = true
 	while not _type_queue.is_empty():
-		var p: Dictionary = _type_queue.pop_front()
-		var wname: String = str(p.get("witness_name", "Witness"))
-		var answer: String = str(p.get("response_text", "")).replace("[", "")
-		chat_log.append_text("[color=#%s][b]%s:[/b] " % [WITNESS_HEX, wname])
-		for i in answer.length():
-			chat_log.append_text(answer[i])
+		var e: Dictionary = _type_queue.pop_front()
+		if e.has("now"):
+			chat_log.append_text(e["now"])
+			continue
+		chat_log.append_text(e["prefix"])
+		var typed: String = e["typed"]
+		for i in typed.length():
+			chat_log.append_text(typed[i])
 			await get_tree().create_timer(0.014).timeout
-		chat_log.append_text("[/color]
-[color=#2a2a3a]──────────────[/color]
-
-")
+		chat_log.append_text(e["suffix"])
 	_typing = false
 
 func _on_witness_dismissed(_p: Dictionary) -> void:
@@ -450,7 +470,7 @@ func _clear_children(node: Node) -> void:
 
 func _show_briefing() -> void:
 	var is_judge := GameState.role == "JUDGE"
-	_fill_case_file()
+	_fill_case_file(true)
 	briefing_sub.text = (
 		"Read the case file. Begin the trial once everyone has had a chance to read." if is_judge
 		else "Read your case file carefully. The trial begins when the judge is ready."
@@ -484,12 +504,17 @@ func _show_map() -> void:
 	if case_map.has_map():
 		map_overlay.visible = true
 
-func _fill_case_file() -> void:
+## Rebuilds the case file's pages from the payload. Keeps the page you were
+## on, so reopening the file mid-trial doesn't throw you back to page 1.
+func _fill_case_file(from_start := false) -> void:
 	briefing_title.text = str(GameState.case_payload.get("title", ""))
-	briefing_text.clear()
-	_populate_case_rtl(briefing_text, GameState.case_payload)
-	_append_witness_roster(briefing_text)
-	briefing_text.scroll_to_line(0)
+	_file_sections = _case_sections(GameState.case_payload)
+	if from_start:
+		_page = 0
+	# pagination measures the real page, so it needs the overlay laid out
+	if briefing_text.size.y < 60.0:
+		await get_tree().process_frame
+	_repaginate()
 
 func _run_briefing_countdown() -> void:
 	_briefing_token += 1
@@ -514,17 +539,185 @@ func _on_begin_trial() -> void:
 	begin_btn.disabled = true
 	NetworkManager.send("ADVANCE_PHASE", {})
 
-func _append_witness_roster(rtl: RichTextLabel) -> void:
-	if GameState.witness_pool.is_empty():
+# --------------------------------------------------
+# CASE FILE: short pages you flip through
+# --------------------------------------------------
+# The case data is split into sections (the case, timeline, scene, your
+# private brief, the witness list). Each section starts on a fresh page and
+# runs onto more pages if it doesn't fit; fitting is measured on the actual
+# page, so it adapts to the window size.
+
+const PAGE_TITLES := {
+	"narrative": "Your Story", "alibi": "Your Alibi", "alternate_suspect": "Another Suspect",
+	"witness_intel": "What You've Heard", "physical_scene": "At the Scene", "scene": "At the Scene",
+	"timeline": "Timeline", "investigation": "The Investigation", "known_witnesses": "Known Witnesses",
+}
+const FIELD_LABELS := {"hint": "What you know", "weakness": "Weak spot", "claim": "Your story", "support": "Backing it up"}
+const INK_SOFT_HEX := "7a6650"
+const CONFIDENTIAL_HEX := "8c2e26"
+
+var _file_sections: Array = []   # [{title, items: [bbcode], private}]
+var _file_pages: Array = []      # [{title, body, private}]
+var _page := 0
+var _flipping := false
+
+func _case_sections(payload: Dictionary) -> Array:
+	var sections: Array = []
+	var pub: Dictionary = payload.get("public_summary", {})
+	var overview: Array = []
+	for key in pub:
+		var val = pub[key]
+		if key == "witnesses":
+			continue   # goes on the witness list page
+		if val is Array:
+			sections.append({"title": PAGE_TITLES.get(key, _pretty(key)), "items": _list_items(val, key == "timeline"),
+				"gap": "\n" if key == "timeline" else "\n\n"})
+		elif val is Dictionary:
+			overview.append(_dict_block(_pretty(key), val))
+		else:
+			overview.append("%s %s" % [_lbl(_pretty(key) + ":"), str(val)])
+	sections.push_front({"title": "The Case", "items": overview, "gap": "\n"})
+
+	var priv: Dictionary = payload.get("private", {})
+	for key in priv:
+		var val = priv[key]
+		var items: Array
+		if val is Array:
+			items = _list_items(val, false)
+		elif val is Dictionary:
+			items = []
+			for k in val:
+				items.append("%s %s" % [_lbl(FIELD_LABELS.get(k, _pretty(k)) + ":"), _plain(val[k])])
+		else:
+			items = [str(val)]
+		sections.append({"title": PAGE_TITLES.get(key, _pretty(key)), "items": items, "private": true})
+
+	if not GameState.witness_pool.is_empty():
+		var items: Array = ["[color=#%s]%s[/color]" % [INK_SOFT_HEX, str(pub.get("witnesses",
+			"Each side may call three witnesses, and nobody can be called twice.")) + "\n"]]
+		for w in GameState.witness_pool:
+			var caller: String = GameState.called_witnesses.get(str(w.get("id", "")), "")
+			var note := "  [color=#%s](called by the %s)[/color]" % [INK_SOFT_HEX, ROLE_TITLE.get(caller, caller).to_lower()] if caller != "" else ""
+			items.append("%s  %s%s" % [str(w.get("name", "")), _lbl(str(w.get("description", ""))), note])
+		sections.append({"title": "Witness List", "items": items, "gap": "\n"})
+	return sections
+
+func _list_items(arr: Array, timeline: bool) -> Array:
+	var out: Array = []
+	for item in arr:
+		var s := _plain(item)
+		if timeline and " - " in s:
+			var cut := s.find(" - ")
+			out.append("%s  %s" % [_lbl(s.substr(0, cut)), s.substr(cut + 3)])
+		else:
+			out.append("- " + s)
+	return out
+
+func _dict_block(title: String, d: Dictionary) -> String:
+	var lines: Array = [_lbl(title + ":")]
+	for k in d:
+		lines.append("   %s %s" % [_lbl(_pretty(k) + ":"), _plain(d[k])])
+	return "\n".join(lines)
+
+# labels are tinted, not bold: the pixel font has no bold face
+func _lbl(text: String) -> String:
+	return "[color=#%s]%s[/color]" % [INK_SOFT_HEX, text]
+
+# a value as one line of text, whatever shape it is
+func _plain(v) -> String:
+	if v is Array:
+		return "; ".join(v.map(func(x): return _plain(x)))
+	if v is Dictionary:
+		var parts: Array = []
+		for k in v:
+			parts.append("%s: %s" % [_pretty(k), _plain(v[k])])
+		return "; ".join(parts)
+	return str(v)
+
+func _repaginate() -> void:
+	var at_title := ""
+	if _page < _file_pages.size():
+		at_title = _file_pages[_page].title
+	_file_pages = []
+	for s in _file_sections:
+		var cur: Array = []
+		var first := true
+		for item in s.items:
+			if not cur.is_empty() and not _page_fits(s, cur + [item], first):
+				_file_pages.append(_make_page(s, cur, first))
+				cur = []
+				first = false
+			cur.append(item)
+		if not cur.is_empty():
+			_file_pages.append(_make_page(s, cur, first))
+	# stay on the same page after a resize/refresh if it still exists
+	_page = clampi(_page, 0, maxi(0, _file_pages.size() - 1))
+	for i in _file_pages.size():
+		if at_title != "" and _file_pages[i].title == at_title:
+			_page = i
+			break
+	_render_page()
+
+func _make_page(s: Dictionary, items: Array, first: bool) -> Dictionary:
+	return {"title": s.title + ("" if first else " (cont.)"), "private": s.get("private", false),
+		"body": s.get("gap", "\n\n").join(items)}
+
+func _page_fits(s: Dictionary, items: Array, first: bool) -> bool:
+	var h := briefing_text.size.y
+	if h < 60.0:   # not laid out yet: fall back to a rough character budget
+		return "\n\n".join(items).length() < 500
+	_render_bbcode(_make_page(s, items, first))
+	return briefing_text.get_content_height() <= h
+
+func _render_bbcode(page: Dictionary) -> void:
+	var head := ""
+	if page.private:
+		head = "[color=#%s]CONFIDENTIAL - YOUR EYES ONLY[/color]\n" % CONFIDENTIAL_HEX
+	briefing_text.clear()
+	briefing_text.append_text("%s[font_size=30]%s[/font_size]\n\n%s" % [head, page.title, page.body])
+
+func _render_page() -> void:
+	var n := _file_pages.size()
+	if n == 0:
+		briefing_text.clear()
+		page_label.text = ""
 		return
-	rtl.append_text("
-[b]WITNESS LIST[/b]  [color=#7a6650](each side calls 3; nobody can be called twice)[/color]
-")
-	for w in GameState.witness_pool:
-		var caller: String = GameState.called_witnesses.get(str(w.get("id", "")), "")
-		var note := "  [color=#7a6650](called by the %s)[/color]" % ROLE_TITLE.get(caller, caller).to_lower() if caller != "" else ""
-		rtl.append_text("  [b]%s[/b] - %s%s
-" % [str(w.get("name", "")), str(w.get("description", "")), note])
+	_render_bbcode(_file_pages[_page])
+	briefing_text.scroll_to_line(0)
+	page_label.text = "Page %d of %d" % [_page + 1, n]
+	prev_page_btn.disabled = _page == 0
+	next_page_btn.disabled = _page == n - 1
+
+func _flip_page(step: int) -> void:
+	var to := clampi(_page + step, 0, _file_pages.size() - 1)
+	if to == _page or _flipping:
+		return
+	_flipping = true
+	var base_x := briefing_text.position.x
+	var tw := create_tween().set_parallel()
+	tw.tween_property(briefing_text, "modulate:a", 0.0, 0.1)
+	tw.tween_property(briefing_text, "position:x", base_x - 40.0 * step, 0.1)
+	await tw.finished
+	_page = to
+	_render_page()
+	briefing_text.position.x = base_x + 40.0 * step
+	tw = create_tween().set_parallel().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	tw.tween_property(briefing_text, "modulate:a", 1.0, 0.14)
+	tw.tween_property(briefing_text, "position:x", base_x, 0.14)
+	await tw.finished
+	_flipping = false
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not briefing_overlay.visible or not (event is InputEventKey) or not event.pressed or event.echo:
+		return
+	match event.keycode:
+		KEY_RIGHT, KEY_D, KEY_PAGEDOWN:
+			_flip_page(1)
+		KEY_LEFT, KEY_A, KEY_PAGEUP:
+			_flip_page(-1)
+		_:
+			return
+	get_viewport().set_input_as_handled()
 
 # --------------------------------------------------
 # FEEL: phase banner + case intro + typewriter
@@ -574,7 +767,7 @@ func _type_label(lbl: Label, full: String, speed := 0.03) -> void:
 func _append_log(role: String, username: String, text: String) -> void:
 	var hex: String = ROLE_COLOR.get(role, "9ca3af")
 	var header := "[color=#%s][b][%s] %s:[/b][/color]" % [hex, role, username] if role else "[color=#9ca3af]%s[/color]" % username
-	chat_log.append_text("%s\n%s\n[color=#2a2a3a]──────────────[/color]\n\n" % [header, text])
+	_log_write("%s\n%s\n[color=#2a2a3a]──────────────[/color]\n\n" % [header, text])
 
 func _pulse(role: String) -> void:
 	match role:
@@ -608,46 +801,9 @@ func _show_questions() -> void:
 	dialog.popup_centered()
 	dialog.confirmed.connect(dialog.queue_free)
 
-func _populate_case_rtl(rtl: RichTextLabel, payload: Dictionary) -> void:
-	var public_s: Dictionary = payload.get("public_summary", {})
-	rtl.append_text("[b]PUBLIC SUMMARY[/b]\n")
-	for key in public_s:
-		var val = public_s[key]
-		if val is Dictionary or val is Array:
-			rtl.append_text("  [b]%s:[/b]\n%s" % [_pretty(key), _fmt_nested(val, 2)])
-		else:
-			rtl.append_text("  [b]%s:[/b] %s\n" % [_pretty(key), str(val)])
-	var priv = payload.get("private", {})
-	if not priv.is_empty():
-		rtl.append_text("\n[b]YOUR PRIVATE INFO[/b]\n")
-		for key in priv:
-			var val = priv[key]
-			if val is Dictionary or val is Array:
-				rtl.append_text("  [b]%s:[/b]\n%s" % [_pretty(key), _fmt_nested(val, 2)])
-			else:
-				rtl.append_text("  [b]%s:[/b] %s\n" % [_pretty(key), str(val)])
-
 # "time_window" -> "Time Window"
 func _pretty(key) -> String:
 	return str(key).replace("_", " ").capitalize()
-
-func _fmt_nested(obj, indent: int) -> String:
-	var pad := "  ".repeat(indent)
-	var out := ""
-	if obj is Dictionary:
-		for key in obj:
-			var val = obj[key]
-			if val is Dictionary or val is Array:
-				out += "%s[b]%s:[/b]\n%s" % [pad, _pretty(key), _fmt_nested(val, indent + 1)]
-			else:
-				out += "%s- %s: %s\n" % [pad, _pretty(key), str(val)]
-	elif obj is Array:
-		for item in obj:
-			if item is Dictionary or item is Array:
-				out += _fmt_nested(item, indent)
-			else:
-				out += "%s- %s\n" % [pad, str(item)]
-	return out
 
 func _style_panel(panel: PanelContainer) -> void:
 	var s := StyleBoxFlat.new()

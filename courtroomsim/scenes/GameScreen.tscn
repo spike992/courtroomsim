@@ -441,6 +441,27 @@ theme_override_font_sizes/normal_font_size = 20
 theme_override_font_sizes/bold_font_size = 20
 bbcode_enabled = true
 
+[node name="Pager" type="HBoxContainer" parent="BriefingOverlay/Board/Paper/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="PrevBtn" type="Button" parent="BriefingOverlay/Board/Paper/Margin/VBox/Pager"]
+custom_minimum_size = Vector2(120, 40)
+layout_mode = 2
+text = "< Back"
+
+[node name="PageLabel" type="Label" parent="BriefingOverlay/Board/Paper/Margin/VBox/Pager"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.4, 0.31, 0.23, 1)
+text = ""
+horizontal_alignment = 1
+
+[node name="NextBtn" type="Button" parent="BriefingOverlay/Board/Paper/Margin/VBox/Pager"]
+custom_minimum_size = Vector2(120, 40)
+layout_mode = 2
+text = "Next >"
+
 [node name="Footer" type="HBoxContainer" parent="BriefingOverlay/Board/Paper/Margin/VBox"]
 layout_mode = 2
 theme_override_constants/separation = 12

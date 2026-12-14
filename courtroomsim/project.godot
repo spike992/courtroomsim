@@ -10,7 +10,7 @@ config_version=5
 
 [application]
 
-config/name="Courtroomsim"
+config/name="Plead the Fib"
 run/main_scene="res://scenes/Boot.tscn"
 config/features=PackedStringArray("4.6", "Forward Plus")
 config/icon="res://icon.svg"

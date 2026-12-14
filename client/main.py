@@ -20,7 +20,7 @@ from ui.game_result import GameResultScreen
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("Court of Lies")
+        self.setWindowTitle("Plead the Fib")
         self.resize(900, 600)
         self.stack = QStackedWidget()
 

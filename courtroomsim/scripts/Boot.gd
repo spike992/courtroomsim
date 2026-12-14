@@ -26,7 +26,7 @@ func _ready() -> void:
 		_start_connect()
 
 func _show_name_entry() -> void:
-	status.text = "Welcome to Court of Lies"
+	status.text = "Welcome to Plead the Fib"
 	name_panel.visible = true
 	name_input.grab_focus()
 
