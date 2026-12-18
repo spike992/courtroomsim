@@ -112,6 +112,10 @@ visible = false
 layout_mode = 2
 text = "Map"
 
+[node name="EvidenceBtn" type="Button" parent="TopBar"]
+layout_mode = 2
+text = "Evidence"
+
 [node name="HelpBtn" type="Button" parent="TopBar" unique_id=1321938355]
 layout_mode = 2
 text = "Help"
@@ -265,6 +269,129 @@ theme_override_constants/separation = 6
 [node name="QuestionButtons" type="VBoxContainer" parent="WitnessArea" unique_id=1900000006]
 layout_mode = 2
 theme_override_constants/separation = 4
+
+[node name="PresentedStrip" type="HFlowContainer" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.225
+anchor_top = 0.08
+anchor_right = 0.71
+anchor_bottom = 0.22
+mouse_filter = 2
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 4
+
+[node name="PresentationView" type="NinePatchRect" parent="."]
+visible = false
+texture_filter = 1
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.225
+anchor_top = 0.075
+anchor_right = 0.775
+anchor_bottom = 0.79
+texture = ExtResource("11_paper")
+patch_margin_left = 6
+patch_margin_top = 6
+patch_margin_right = 6
+patch_margin_bottom = 6
+
+[node name="Margin" type="MarginContainer" parent="PresentationView"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 14
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 12
+
+[node name="VBox" type="VBoxContainer" parent="PresentationView/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Banner" type="Label" parent="PresentationView/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.17, 0.12, 0.09, 1)
+theme_override_font_sizes/font_size = 30
+text = ""
+horizontal_alignment = 1
+text_overrun_behavior = 3
+
+[node name="Body" type="HBoxContainer" parent="PresentationView/Margin/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 16
+
+[node name="Left" type="VBoxContainer" parent="PresentationView/Margin/VBox/Body"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="ArtSlot" type="Control" parent="PresentationView/Margin/VBox/Body/Left"]
+texture_filter = 1
+layout_mode = 2
+
+[node name="Where" type="Label" parent="PresentationView/Margin/VBox/Body/Left"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.68, 0.14, 0.1, 1)
+text = ""
+autowrap_mode = 2
+
+[node name="Said" type="Label" parent="PresentationView/Margin/VBox/Body/Left"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_colors/font_color = Color(0.4, 0.31, 0.23, 1)
+text = ""
+autowrap_mode = 2
+clip_text = true
+
+[node name="Right" type="VBoxContainer" parent="PresentationView/Margin/VBox/Body"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="Name" type="Label" parent="PresentationView/Margin/VBox/Body/Right"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.17, 0.12, 0.09, 1)
+theme_override_font_sizes/font_size = 30
+text = ""
+autowrap_mode = 2
+
+[node name="Desc" type="Label" parent="PresentationView/Margin/VBox/Body/Right"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.17, 0.12, 0.09, 1)
+text = ""
+autowrap_mode = 2
+
+[node name="MiniMap" type="Control" parent="PresentationView/Margin/VBox/Body/Right"]
+custom_minimum_size = Vector2(0, 90)
+layout_mode = 2
+size_flags_vertical = 3
+script = ExtResource("15_casemap")
+
+[node name="Footer" type="HBoxContainer" parent="PresentationView/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Status" type="Label" parent="PresentationView/Margin/VBox/Footer"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.4, 0.31, 0.23, 1)
+text = ""
+text_overrun_behavior = 3
+
+[node name="DoneBtn" type="Button" parent="PresentationView/Margin/VBox/Footer"]
+visible = false
+custom_minimum_size = Vector2(180, 40)
+layout_mode = 2
+text = "Done Presenting"
+
+[node name="CloseBtn" type="Button" parent="PresentationView/Margin/VBox/Footer"]
+visible = false
+custom_minimum_size = Vector2(120, 40)
+layout_mode = 2
+text = "Close"
 
 [node name="WitnessPicker" type="ColorRect" parent="."]
 visible = false
@@ -472,6 +599,12 @@ size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.55, 0.18, 0.15, 1)
 text = ""
 
+[node name="FileEvidenceBtn" type="Button" parent="BriefingOverlay/Board/Paper/Margin/VBox/Footer"]
+visible = false
+custom_minimum_size = Vector2(130, 44)
+layout_mode = 2
+text = "Evidence"
+
 [node name="FileMapBtn" type="Button" parent="BriefingOverlay/Board/Paper/Margin/VBox/Footer"]
 visible = false
 custom_minimum_size = Vector2(100, 44)
@@ -603,6 +736,105 @@ size_flags_vertical = 3
 script = ExtResource("15_casemap")
 
 [node name="Clip" type="TextureRect" parent="MapOverlay/Board"]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -66.0
+offset_top = -14.0
+offset_right = 66.0
+offset_bottom = 40.0
+mouse_filter = 2
+texture = ExtResource("12_clip")
+
+[node name="EvidenceOverlay" type="ColorRect" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.03, 0.03, 0.06, 0.84)
+
+[node name="Board" type="NinePatchRect" parent="EvidenceOverlay"]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 40.0
+offset_top = 34.0
+offset_right = -40.0
+offset_bottom = -20.0
+texture = ExtResource("10_board")
+patch_margin_left = 12
+patch_margin_top = 12
+patch_margin_right = 12
+patch_margin_bottom = 12
+
+[node name="Paper" type="NinePatchRect" parent="EvidenceOverlay/Board"]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = 30.0
+offset_right = -24.0
+offset_bottom = -24.0
+texture = ExtResource("11_paper")
+patch_margin_left = 6
+patch_margin_top = 6
+patch_margin_right = 6
+patch_margin_bottom = 6
+
+[node name="Margin" type="MarginContainer" parent="EvidenceOverlay/Board/Paper"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_constants/margin_left = 26
+theme_override_constants/margin_top = 34
+theme_override_constants/margin_right = 26
+theme_override_constants/margin_bottom = 14
+
+[node name="VBox" type="VBoxContainer" parent="EvidenceOverlay/Board/Paper/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Header" type="HBoxContainer" parent="EvidenceOverlay/Board/Paper/Margin/VBox"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="EvidenceOverlay/Board/Paper/Margin/VBox/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.17, 0.12, 0.09, 1)
+theme_override_font_sizes/font_size = 30
+text = "Evidence"
+
+[node name="CloseBtn" type="Button" parent="EvidenceOverlay/Board/Paper/Margin/VBox/Header"]
+custom_minimum_size = Vector2(140, 40)
+layout_mode = 2
+text = "Close"
+
+[node name="Sub" type="Label" parent="EvidenceOverlay/Board/Paper/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.4, 0.31, 0.23, 1)
+text = ""
+autowrap_mode = 2
+
+[node name="Scroll" type="ScrollContainer" parent="EvidenceOverlay/Board/Paper/Margin/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Flow" type="HFlowContainer" parent="EvidenceOverlay/Board/Paper/Margin/VBox/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 12
+
+[node name="Clip" type="TextureRect" parent="EvidenceOverlay/Board"]
 texture_filter = 1
 layout_mode = 1
 anchors_preset = -1

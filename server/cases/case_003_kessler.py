@@ -98,62 +98,30 @@ CASE = CasePack(
     },
 
     evidence_cards=[
-        {
-            "id": "E1_TOXICOLOGY",
-            "title": "Toxicology Report",
-            "public_text": "Arthur's blood and the residue in his wine glass contained a fatal level of a digitalis-class cardiac drug.",
-            "lean_prosecutor": True,
-            "notes": "Establishes that this was poisoning - but not, by itself, by whom."
-        },
-        {
-            "id": "E2_BUYOUT_CLAUSE",
-            "title": "Partnership Buyout Clause",
-            "public_text": "Daniel was to be bought out of the firm in three weeks. Arthur's death voided the buyout and returned full control to Daniel.",
-            "lean_prosecutor": True,
-            "notes": "The central motive - from pushed-out to sole owner overnight."
-        },
-        {
-            "id": "E3_THE_PILLS",
-            "title": "The Prescription",
-            "public_text": "The drug that killed Arthur matches the prescription of Daniel's mother, kept in a pill organizer in the kitchen.",
-            "lean_prosecutor": True,
-            "notes": "Means - though the kitchen was accessible to every guest."
-        },
-        {
-            "id": "E4_POURED_GLASSES",
-            "title": "Who Poured the Wine",
-            "public_text": "Several guests recall Daniel pouring the wine himself and carrying Arthur's glass to him personally.",
-            "lean_prosecutor": True,
-            "notes": "Opportunity - but he poured for the whole table, not only Arthur."
-        },
-        {
-            "id": "E5_SEARCH_HISTORY",
-            "title": "Deleted Search History",
-            "public_text": "The home computer shows deleted searches for 'digitalis overdose symptoms' dated days before the dinner.",
-            "lean_prosecutor": True,
-            "notes": "Damning in intent - but the computer is shared and authorship is unproven."
-        },
-        {
-            "id": "E6_SHARED_COMPUTER",
-            "title": "Shared Family Computer",
-            "public_text": "Four people use the home computer, including Arthur's ex-wife during past visits to the house.",
-            "lean_prosecutor": False,
-            "notes": "Muddies the search-history evidence considerably."
-        },
-        {
-            "id": "E7_CHEF_GRIEVANCE",
-            "title": "The Chef's Grievance",
-            "public_text": "The caterer, Louis P., was once dismissed from a restaurant venture Arthur backed.",
-            "lean_prosecutor": False,
-            "notes": "An alternate motive - but Louis had no access to the specific drug."
-        },
-        {
-            "id": "E8_EXWIFE_SIGHTING",
-            "title": "Ex-Wife Near the Kitchen",
-            "public_text": "Marion Vance was seen stepping out toward the kitchen in the period before dinner was served.",
-            "lean_prosecutor": False,
-            "notes": "Opportunity for an alternate suspect; no evidence she knew of the pills."
-        }
+        {"id": "E1_WINE_GLASS", "name": "Arthur's Wine Glass",
+         "description": "The one glass nobody washed. Heavy digitalis residue at the bottom. Every other glass from dinner was cleared and scrubbed spotless. Helpful, or very unhelpful?",
+         "image": "res://assets/evidence/kessler/wine_glass.png", "map_location": "arthur_seat",
+         "roles": ["PROSECUTOR", "DEFENDANT"]},
+        {"id": "E2_PILL_ORGANIZER", "name": "Mother's Pill Organizer",
+         "description": "Daniel's mother's weekly pill box, parked by the kitchen kettle. Her prescription matches the poison. Anyone making tea - or pretending to - walked right past it.",
+         "image": "res://assets/evidence/kessler/pill_organizer.png", "map_location": "kettle",
+         "roles": ["PROSECUTOR", "DEFENDANT"]},
+        {"id": "E3_POURING", "name": "The Pouring Ritual",
+         "description": "Guests agree Daniel poured every glass himself at the sideboard and carried Arthur's over personally. Daniel calls this 'being a good host'.",
+         "image": "res://assets/evidence/kessler/pouring.png", "map_location": "sideboard",
+         "roles": ["PROSECUTOR"]},
+        {"id": "E4_BUYOUT_CONTRACT", "name": "Buyout Contract",
+         "description": "In three weeks Daniel was to be bought out of Vance & Kessler. Arthur's death voided the deal and handed Daniel the whole firm. And the office espresso machine.",
+         "image": "res://assets/evidence/kessler/buyout_contract.png", "map_location": "",
+         "roles": ["PROSECUTOR"]},
+        {"id": "E5_HEART_PILLS", "name": "Arthur's Own Heart Pills",
+         "description": "Arthur had a known heart condition and took his own medication every day. He died of a heart drug. The defense would like a word about that.",
+         "image": "res://assets/evidence/kessler/heart_pills.png", "map_location": "dining_room",
+         "roles": ["DEFENDANT"]},
+        {"id": "E6_KITCHEN_DETOUR", "name": "Marion's Kitchen Detour",
+         "description": "Marion Vance - Arthur's ex-wife, in the middle of a vicious divorce - was seen drifting toward the kitchen before dinner. Nobody saw what for.",
+         "image": "res://assets/evidence/kessler/kitchen_detour.png", "map_location": "kitchen",
+         "roles": ["DEFENDANT"]},
     ],
 
     questions_pool=[
@@ -321,6 +289,48 @@ CASE = CasePack(
                     },
                 ],
             },
+        ],
+    },
+
+    # -------------------------
+    # MAP (public facts only)
+    # -------------------------
+    map={
+        "size": [460, 300],
+        "lines": [
+            {"text": "(not to scale)", "at": [60, 296]},
+        ],
+        "elements": [
+            {"id": "street", "name": "Street", "type": "road", "rect": [0, 268, 460, 20]},
+            # no label: the rooms inside name themselves
+            {"id": "house", "name": "The Kessler residence", "label": "", "type": "building", "rect": [20, 20, 420, 240]},
+            {"id": "dining_room", "name": "Dining room", "type": "room", "rect": [20, 20, 240, 150],
+             "note": "Where the dinner was held. Dinner was served at 20:30."},
+            {"id": "kitchen", "name": "Kitchen", "type": "room", "rect": [260, 20, 180, 150],
+             "note": "The chef who catered the dinner worked here."},
+            {"id": "living_room", "name": "Living room", "label": "Living", "type": "room", "rect": [20, 170, 160, 90]},
+            {"id": "hall", "name": "Entrance hall", "label": "Hall", "type": "room", "rect": [180, 170, 260, 90]},
+            {"id": "sideboard", "name": "Sideboard", "type": "furniture", "rect": [70, 26, 110, 12],
+             "note": "Daniel poured the wine here himself at 20:15."},
+            {"id": "table", "name": "Dining table", "label": "Table", "type": "furniture", "rect": [60, 70, 160, 50]},
+            {"id": "counter", "name": "Kitchen counter", "label": "", "type": "furniture", "rect": [300, 26, 134, 12]},
+            {"id": "dining_kitchen_door", "name": "Kitchen door (dining room)", "type": "door", "rect": [256, 80, 8, 24]},
+            {"id": "kitchen_hall_door", "name": "Kitchen door (hall)", "type": "door", "rect": [380, 166, 24, 8]},
+            {"id": "dining_hall_door", "name": "Dining room door", "type": "door", "rect": [200, 166, 24, 8]},
+            {"id": "living_dining_door", "name": "Living room door (dining room)", "type": "door", "rect": [80, 166, 24, 8]},
+            {"id": "living_hall_door", "name": "Living room door (hall)", "type": "door", "rect": [176, 215, 8, 24]},
+            {"id": "front_door", "name": "Front door", "type": "door", "rect": [296, 256, 30, 8],
+             "note": "Six guests arrived at 19:30. No forced entry."},
+            {"id": "arthur_seat", "name": "Arthur's seat", "type": "marker", "at": [140, 62],
+             "note": "His wine glass held heavy drug residue. He collapsed here at 21:50."},
+            {"id": "across_seat", "name": "Seat across from Arthur", "label": "Across", "type": "marker", "at": [140, 128],
+             "note": "A dinner guest sat here, facing the victim."},
+            {"id": "kettle", "name": "Kettle", "type": "marker", "at": [420, 50],
+             "note": "Daniel's mother's pill organizer sat beside it. Her prescription matched the poison."},
+        ],
+        "travel": [
+            {"from": "sideboard", "to": "arthur_seat", "mode": "walk", "time": "5 s"},
+            {"from": "kettle", "to": "sideboard", "mode": "walk", "time": "15 s"},
         ],
     },
 )

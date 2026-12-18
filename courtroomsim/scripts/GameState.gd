@@ -24,6 +24,29 @@ var called_witnesses: Dictionary = {} # witness_id -> role that called them
 var witness_turn: String = ""         # whose turn to call: PROSECUTOR / DEFENDANT / ""
 var witness_round: int = 0            # 1..3 during the WITNESS phase
 
+# evidence cards (kept here, not in GameScreen, so the record survives a scene reload)
+var evidence_hand: Array = []         # my cards: {id, name, description, image, map_location, shared}
+var presented_evidence: Array = []    # the court record: {role, username, turn, evidence: {...}}
+var active_evidence_id: String = ""   # the card on show right now, "" if none
+var evidence_turn: String = ""        # whose turn to present: PROSECUTOR / DEFENDANT / ""
+var evidence_round: int = 0
+var evidence_rounds: int = 0
+var evidence_presented_this_turn: bool = false   # one card per turn
+
+func reset_evidence() -> void:
+	presented_evidence = []
+	active_evidence_id = ""
+	evidence_turn = ""
+	evidence_presented_this_turn = false
+	evidence_round = 0
+	evidence_rounds = 0
+
+func presented_by(evidence_id: String) -> String:
+	for e in presented_evidence:
+		if str(e.get("evidence", {}).get("id", "")) == evidence_id:
+			return str(e.get("role", ""))
+	return ""
+
 # character (cosmetic)
 var character: int = 0                  # chosen preset id (see Characters.gd)
 var appearance_by_role: Dictionary = {} # role -> appearance dict, for the courtroom panels

@@ -47,7 +47,12 @@ class GameRoom:
     briefing_started: float = 0.0       # monotonic time the BRIEFING phase began
     voice_chat_enabled: bool = False
     openings: Dict[str, str] = field(default_factory=dict)   # role -> text
-    evidence: List[Dict] = field(default_factory=list)        # submitted evidence cards
+
+    # evidence system (see evidence.py)
+    evidence_turn: Optional[str] = None                       # "PROSECUTOR" / "DEFENDANT" / None
+    evidence_turn_index: int = 0                              # position in evidence.TURN_ORDER
+    presented_evidence: List[Dict] = field(default_factory=list)   # the court record, in order
+    active_evidence: Optional[Dict] = None                    # {client_id, role, evidence_id} while on show
 
     # witness system
     witness_turn: Optional[str] = None                        # "PROSECUTOR" / "DEFENDANT" / None

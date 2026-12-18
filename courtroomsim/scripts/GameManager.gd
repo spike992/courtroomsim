@@ -31,6 +31,30 @@ func _on_message(msg: Dictionary) -> void:
 			GameState.questions_pool = p.get("questions_pool", [])
 			GameState.witness_pool = p.get("witness_pool", [])
 			GameState.called_witnesses = {}
+			GameState.evidence_hand = p.get("evidence", [])
+			GameState.reset_evidence()
+
+		# the evidence record lives in GameState; GameScreen only draws it
+		"EVIDENCE_TURN":
+			GameState.evidence_turn = p.get("turn", "")
+			GameState.evidence_round = int(p.get("round", 1))
+			GameState.evidence_rounds = int(p.get("rounds", 2))
+			GameState.evidence_presented_this_turn = false
+
+		"EVIDENCE_PRESENTED":
+			var entry: Dictionary = p.duplicate()
+			entry["explanations"] = []
+			GameState.presented_evidence.append(entry)
+			GameState.active_evidence_id = str(p.get("evidence", {}).get("id", ""))
+			GameState.evidence_presented_this_turn = true
+
+		"EVIDENCE_EXPLAINED":
+			for e in GameState.presented_evidence:
+				if str(e.get("evidence", {}).get("id", "")) == str(p.get("evidence_id", "")):
+					e["explanations"].append(str(p.get("text", "")))
+
+		"EVIDENCE_CLOSED":
+			GameState.active_evidence_id = ""
 
 		"PHASE_CHANGE":
 			var phase: String = p.get("phase", "")
@@ -51,4 +75,7 @@ func _on_message(msg: Dictionary) -> void:
 			GameState.evidence = []
 			GameState.witness_pool = []
 			GameState.called_witnesses = {}
+			# roles may rotate: the next CASE_ASSIGNED deals a fresh hand
+			GameState.evidence_hand = []
+			GameState.reset_evidence()
 			SceneRouter.goto("lobby")

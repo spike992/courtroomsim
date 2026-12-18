@@ -49,5 +49,5 @@ func _panel_for(role: String) -> CharacterPanel:
 func _on_message(msg: Dictionary) -> void:
 	var p: Dictionary = msg.get("payload", {})
 	match msg.get("type", ""):
-		"OPENING_POSTED", "EVIDENCE_REVEALED", "DEBATE_POSTED":
+		"OPENING_POSTED", "EVIDENCE_PRESENTED", "DEBATE_POSTED":
 			pulse_role(p.get("role", ""))

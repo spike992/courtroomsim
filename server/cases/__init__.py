@@ -17,6 +17,7 @@ def _load_cases() -> List[CasePack]:
         found.append(importlib.import_module(f"{__name__}.{mod}").CASE)
     for c in found:
         validate_map(c)
+        validate_evidence(c)
     ids = [c.case_id for c in found]
     dupes = {i for i in ids if ids.count(i) > 1}
     if dupes:
@@ -83,6 +84,40 @@ def validate_map(case_pack: CasePack) -> None:
         need(t.get("from") in ids and t.get("to") in ids, f"travel {t.get('from')} -> {t.get('to')}: unknown element id")
         need(t.get("mode") in TRAVEL_MODES, f"travel mode must be one of {sorted(TRAVEL_MODES)}")
         need(t.get("time"), f"travel {t['from']} -> {t['to']}: needs a time")
+
+
+EVIDENCE_ROLES = {"PROSECUTOR", "DEFENDANT"}
+
+
+def validate_evidence(case_pack: CasePack) -> None:
+    """Fail at server start if an evidence card is malformed.
+
+    evidence_cards = [
+        {"id": "E1_GATE_CCTV", "name": "Gate Camera Stills",
+         "description": "1-3 sentences, shown on the back of the card.",
+         "image": "res://assets/evidence/nordsteel/gate_cctv.png",   # 96x72 pixel art; missing = placeholder
+         "map_location": "main_gate",        # a map element id, or "" for no place
+         "roles": ["PROSECUTOR"]},           # who holds it; both = a shared card
+    ]
+    """
+    where = f"{case_pack.case_id} evidence"
+    map_ids = {e.get("id") for e in case_pack.map.get("elements", [])} if case_pack.map else set()
+    ids = set()
+    for card in case_pack.evidence_cards:
+        cid = card.get("id")
+        if not cid or cid in ids:
+            raise ValueError(f"{where}: card id missing or duplicated: {cid!r}")
+        ids.add(cid)
+        for key in ("name", "description", "image"):
+            if not card.get(key):
+                raise ValueError(f"{where}: {cid} needs a {key}")
+        roles = card.get("roles") or []
+        if not roles or not set(roles) <= EVIDENCE_ROLES:
+            raise ValueError(f"{where}: {cid} roles must be PROSECUTOR and/or DEFENDANT")
+        loc = card.get("map_location", "")
+        # cases without a map keep their locations for later; with one, they must exist
+        if loc and map_ids and loc not in map_ids:
+            raise ValueError(f"{where}: {cid} map_location {loc!r} is not on the map")
 
 
 CASES: List[CasePack] = _load_cases()
@@ -161,6 +196,8 @@ def case_view_for_role(case_pack: CasePack, role: RoleName) -> Dict:
     }
     if case_pack.map:
         view["map"] = case_pack.map
+    # each side's hand; the judge holds none and sees only what is presented in court
+    view["evidence"] = evidence_hand(case_pack, role)
     if role == "JUDGE":
         pass   # the judge gets only the public file (no suggested questions)
     elif role == "PROSECUTOR":
@@ -177,6 +214,30 @@ def get_witness(case_pack: CasePack, witness_id: str) -> Optional[Dict]:
     for w in witness_pool(case_pack):
         if w["id"] == witness_id:
             return w
+    return None
+
+
+def public_card(card: Dict) -> Dict:
+    """An evidence card as clients see it. "shared" = both sides hold it."""
+    return {
+        "id": card["id"],
+        "name": card["name"],
+        "description": card["description"],
+        "image": card["image"],
+        "map_location": card.get("map_location", ""),
+        "shared": set(card["roles"]) == EVIDENCE_ROLES,
+    }
+
+
+def evidence_hand(case_pack: CasePack, role: RoleName) -> List[Dict]:
+    return [public_card(c) for c in case_pack.evidence_cards if role in c["roles"]]
+
+
+def get_evidence(case_pack: CasePack, evidence_id: str) -> Optional[Dict]:
+    """Full card dict (with its roles), or None."""
+    for c in case_pack.evidence_cards:
+        if c["id"] == evidence_id:
+            return c
     return None
 
 

@@ -3,6 +3,7 @@ import rooms
 from models import Player
 from cases import case_list
 import witness
+import evidence
 from net import (
     CLIENT_ROOMS,
     send,
@@ -189,8 +190,8 @@ async def handle_rematch(ws, client_id: str, payload: dict):
     room.phase = "INIT"
     room.room_status = "LOBBY"
     room.openings = {}
-    room.evidence = []
     witness.reset(room)
+    evidence.reset(room)   # hands are redealt from the (rotated) roles at the next start
     room.result = None
     room.debate = []
     room.chat = []

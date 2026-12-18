@@ -7,6 +7,7 @@ import rooms
 import lobby_handlers
 import voice
 import witness
+import evidence
 from net import (
     CLIENT_ROOMS,
     broadcast,
@@ -28,6 +29,21 @@ BRIEFING_MIN_SECONDS = 20
 # Shared websocket state + helpers live in net.py.
 # Room lifecycle (create/join/list) lives in lobby_handlers.py.
 # --------------------------------------------------
+
+
+async def enter_phase(room, phase: str):
+    """Switch phase for everyone, then run that phase's start-up."""
+    room.phase = phase
+    print(f"[PHASE] Room {room.room_id} -> {phase}")
+    await broadcast(room, "PHASE_CHANGE", {"phase": phase})
+
+    if phase == "EVIDENCE":
+        # nobody has anything to present: straight on to the witnesses
+        if await evidence.start_phase(room):
+            await enter_phase(room, "WITNESS")
+    elif phase == "WITNESS":
+        # prosecutor calls first
+        await witness.start_phase(room)
 
 
 # --------------------------------------------------
@@ -204,6 +220,7 @@ async def ws_endpoint(ws: WebSocket):
                 room.briefing_started = time.monotonic()
                 room.openings = {}
                 witness.reset(room)
+                evidence.reset(room)
 
                 # pošlji vsakemu njegovo ROLE_ASSIGN (to sproži role reveal)
                 for p in room.players.values():
@@ -284,53 +301,16 @@ async def ws_endpoint(ws: WebSocket):
                         })
 
             #-----------------------------
-            # SUBMIT EVIDENCE
+            # EVIDENCE (cards; see evidence.py)
             #-----------------------------
-            if mtype == "SUBMIT_EVIDENCE":
-                if client_id not in CLIENT_ROOMS:
-                    continue
+            if mtype == "PRESENT_EVIDENCE":
+                await evidence.handle_present(ws, client_id, payload)
 
-                room_code = CLIENT_ROOMS[client_id]
-                room = get_or_create_room(room_code)
+            if mtype == "EXPLAIN_EVIDENCE":
+                await evidence.handle_explain(ws, client_id, payload)
 
-                if room.phase != "EVIDENCE":
-                    await ws.send_json({
-                        "type": "ERROR",
-                        "payload": {"reason": "WRONG_PHASE"}
-                    })
-                    continue
-
-                player = room.players[client_id]
-                role = player.role
-
-                if role == "JUDGE":
-                    await ws.send_json({
-                        "type": "ERROR",
-                        "payload": {"reason": "JUDGE_CANNOT_SUBMIT_EVIDENCE"}
-                    })
-                    continue
-
-                text = payload.get("text", "").strip()
-                if not text:
-                    await ws.send_json({
-                        "type": "ERROR",
-                        "payload": {"reason": "EMPTY_EVIDENCE"}
-                    })
-                    continue
-
-                entry = {
-                    "role": role,
-                    "username": player.username,
-                    "text": text
-                }
-                room.evidence.append(entry)
-                print(f"[EVIDENCE] {player.username} ({role}) submitted evidence")
-
-                for p in room.players.values():
-                    await p.ws.send_json({
-                        "type": "EVIDENCE_REVEALED",
-                        "payload": entry
-                    })
+            if mtype == "END_PRESENTATION":
+                await evidence.handle_end(ws, client_id, payload)
 
             #-----------------------------
             # SUBMIT_DEBATE
@@ -418,7 +398,7 @@ async def ws_endpoint(ws: WebSocket):
 
                 payload = room.result.copy()
                 payload["openings"] = getattr(room, "openings", {})
-                payload["evidence"] = getattr(room, "evidence", [])
+                payload["evidence"] = room.presented_evidence
                 payload["truth"] = case.truth
                 payload["judge_correct"] = judge_correct
                 payload["truth_explanation"] = case.truth_explanation
@@ -445,12 +425,15 @@ async def ws_endpoint(ws: WebSocket):
                     })
                     continue
 
-                # WITNESS is a multi-turn phase (the draft); each Next ends a turn
+                # EVIDENCE and WITNESS are multi-turn phases; each Next ends a turn
+                if room.phase == "EVIDENCE":
+                    if await evidence.advance(room):
+                        await enter_phase(room, "WITNESS")
+                    continue
+
                 if room.phase == "WITNESS":
                     if await witness.advance(room):
-                        room.phase = "DEBATE"
-                        print(f"[PHASE] Room {room.room_id} -> DEBATE")
-                        await broadcast(room, "PHASE_CHANGE", {"phase": "DEBATE"})
+                        await enter_phase(room, "DEBATE")
                     continue
 
                 # give everyone time to read the case file before the trial
@@ -466,21 +449,11 @@ async def ws_endpoint(ws: WebSocket):
                 next_phase = {
                     "BRIEFING": "OPENING",
                     "OPENING": "EVIDENCE",
-                    "EVIDENCE": "WITNESS",
                     "DEBATE": "VERDICT",
                 }.get(room.phase)
 
-                if not next_phase:
-                    continue
-
-                room.phase = next_phase
-                print(f"[PHASE] Room {room.room_id} -> {next_phase}")
-
-                await broadcast(room, "PHASE_CHANGE", {"phase": next_phase})
-
-                # entering the witness phase: prosecutor calls first
-                if next_phase == "WITNESS":
-                    await witness.start_phase(room)
+                if next_phase:
+                    await enter_phase(room, next_phase)
 
             if mtype == "CALL_WITNESS":
                 await witness.handle_call(ws, client_id, payload)

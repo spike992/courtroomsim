@@ -62,6 +62,11 @@ async def remove_player_from_room(client_id: str):
         print(f"[ROOM] {room_id} deleted (empty)")
         return
 
+    # an evidence card on show leaves with its presenter
+    # (imported here: evidence.py imports this module)
+    import evidence
+    await evidence.on_player_left(room, client_id)
+
     await broadcast_player_list(room)
 
 

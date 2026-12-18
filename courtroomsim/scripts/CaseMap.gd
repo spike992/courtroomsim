@@ -33,8 +33,11 @@ var _scale := 1.0
 var _origin := Vector2.ZERO
 var _tip: PanelContainer
 var _tip_text: RichTextLabel
+var _highlight := -1          # element pulsing in red ink (evidence being presented), or -1
+var _pulse_t := 0.0
 
 func _ready() -> void:
+	set_process(false)
 	clip_contents = true
 	mouse_exited.connect(func(): _set_hover(-1, Vector2.ZERO))
 	resized.connect(_layout)
@@ -75,11 +78,31 @@ func set_map(data: Dictionary) -> void:
 			var by_dest: Dictionary = _links.get_or_add(str(pair[0]), {})
 			by_dest.get_or_add(str(pair[1]), []).append(how)
 	_hover = -1
+	_highlight = -1
 	_tip.visible = false
 	_layout()
 
 func has_map() -> bool:
 	return not _map.is_empty()
+
+## Makes one place pulse in red ink, e.g. where a piece of evidence was found.
+## An empty or unknown id clears it. Returns whether the place is on this map.
+func set_highlight(element_id: String) -> bool:
+	_highlight = -1
+	for i in _elements.size():
+		if element_id != "" and str(_elements[i].data.get("id", "")) == element_id:
+			_highlight = i
+	_pulse_t = 0.0
+	set_process(_highlight >= 0)
+	queue_redraw()
+	return _highlight >= 0
+
+func place_name(element_id: String) -> String:
+	return str(_names.get(element_id, ""))
+
+func _process(delta: float) -> void:
+	_pulse_t += delta
+	queue_redraw()
 
 # --------------------------------------------------
 # geometry
@@ -177,7 +200,8 @@ func _esc(s: String) -> String:
 # --------------------------------------------------
 
 func _draw() -> void:
-	if _map.is_empty():
+	# nothing to draw until the map has been laid out at a real size
+	if _map.is_empty() or _elements.is_empty() or _elements[0].px.is_empty():
 		return
 	var linked: Dictionary = {}
 	if _hover >= 0:
@@ -203,6 +227,9 @@ func _draw() -> void:
 		if ln.has("text"):
 			_draw_centered(str(ln["text"]), _pt(_vec(ln["at"])), INK_SOFT)
 
+	if _highlight >= 0:
+		_draw_highlight(_elements[_highlight].px)
+
 	if _hover >= 0:
 		var px: PackedVector2Array = _elements[_hover].px
 		if px.size() == 1:
@@ -211,6 +238,18 @@ func _draw() -> void:
 		else:
 			draw_colored_polygon(px, HOVER_FILL)
 			_outline(px, HOVER_LINE, 3.0)
+
+## A red ring (markers) or outline (areas) that breathes in and out.
+func _draw_highlight(px: PackedVector2Array) -> void:
+	var wave := 0.5 + 0.5 * sin(_pulse_t * TAU / 1.2)
+	var line := Color(RED_INK, 0.45 + 0.55 * wave)
+	if px.size() == 1:
+		var r := MARKER_HIT_PX + 4.0 + 8.0 * wave
+		draw_circle(px[0], r, Color(RED_INK, 0.12 * wave))
+		draw_arc(px[0], r, 0, TAU, 32, line, 3.0)
+	elif px.size() > 2:
+		draw_colored_polygon(px, Color(RED_INK, 0.08 + 0.12 * wave))
+		_outline(px, line, 3.0 + 2.0 * wave)
 
 func _draw_element(type: String, px: PackedVector2Array) -> void:
 	match type:

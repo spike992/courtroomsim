@@ -139,109 +139,30 @@ CASE = CasePack(
     # EVIDENCE CARDS
     # -------------------------
     evidence_cards=[
-        {
-            "id": "E1_CCTV_GAP",
-            "title": "CCTV Footage - Main Gate",
-            "public_text": (
-                "Security footage shows Dean V. exiting through the main gate at 21:18 "
-                "and re-entering at 21:41 - a gap of 23 minutes. "
-                "The Anvil bar is an 11-minute walk from the gate."
-            ),
-            "lean_prosecutor": True,
-            "notes": "Leaves at most 1 minute at the bar if the alibi is true. Strong timeline pressure."
-        },
-        {
-            "id": "E2_TEXT_MESSAGE",
-            "title": "Text Message - 20:55",
-            "public_text": (
-                "At 20:55, Dean V. sent Marcus K. the message: 'We're settling this tonight.' "
-                "Marcus did not reply."
-            ),
-            "lean_prosecutor": True,
-            "notes": "Prosecution frames as a threat. Defense frames as a reference to agreeing on a debt repayment."
-        },
-        {
-            "id": "E3_ID_BADGE",
-            "title": "Employee ID Badge at Scene",
-            "public_text": (
-                "Dean V.'s NordSteel employee ID badge was recovered 2 meters from the victim's body. "
-                "The badge clip shows signs of wear."
-            ),
-            "lean_prosecutor": True,
-            "notes": "Most physically damning evidence. Defense will argue it fell during an earlier smoke break on the lot."
-        },
-        {
-            "id": "E4_SECURITY_WITNESS",
-            "title": "Security Guard Testimony",
-            "public_text": (
-                "On-duty security guard Gary M. states he heard raised voices near Warehouse B around 21:25. "
-                "He described one voice as 'similar to Dean's' but admitted it was dark and he was approximately 40 meters away."
-            ),
-            "lean_prosecutor": True,
-            "notes": "Unreliable on specifics but places a confrontation in the right location and time window."
-        },
-        {
-            "id": "E5_JACKET_TRACES",
-            "title": "Rust and Oil Residue - Defendant's Jacket",
-            "public_text": (
-                "Trace analysis found rust and industrial oil residue on the right sleeve of Dean V.'s jacket, "
-                "chemically consistent with the storage environment near Warehouse B."
-            ),
-            "lean_prosecutor": True,
-            "notes": "Defense can argue he works near that area daily. Prosecution can argue concentration of traces."
-        },
-        {
-            "id": "E6_BROKEN_PHONE",
-            "title": "Victim's Broken Phone",
-            "public_text": (
-                "The victim's phone was found shattered 4 meters from the body. "
-                "Last outgoing call attempt was at 21:22 - call failed to connect."
-            ),
-            "lean_prosecutor": True,
-            "notes": "Suggests victim tried to call for help or contact someone. Call logs may reveal more."
-        },
-        {
-            "id": "E7_BAR_ALIBI",
-            "title": "Bartender Statement - The Anvil",
-            "public_text": (
-                "Bartender Lisa D. states she 'thinks' she served a Pilsner to a man matching Dean's general description "
-                "sometime between 21:15 and 21:40, but cannot confirm the exact time, the face, or the name."
-            ),
-            "lean_prosecutor": False,
-            "notes": "Vague enough to be near-useless but not dismissible. Defense's only alibi support."
-        },
-        {
-            "id": "E8_SUPERVISOR_CONFLICT",
-            "title": "HR Complaint Against Shift Supervisor",
-            "public_text": (
-                "Records confirm that Marcus K. filed an HR complaint against shift supervisor Ray T. "
-                "two days before the murder, alleging falsified overtime records. "
-                "A coworker reports a loud argument between Ray and Marcus at 18:30 the same evening."
-            ),
-            "lean_prosecutor": False,
-            "notes": "Gives the defense an alternate suspect with a documented motive. Does not confirm Ray's guilt."
-        },
-        {
-            "id": "E9_SUPERVISOR_CCTV",
-            "title": "Shift Supervisor CCTV Confirmation",
-            "public_text": (
-                "Internal CCTV confirms Ray T. (shift supervisor) was inside the main building continuously "
-                "from 21:05 until at least 21:50, with no gap in coverage."
-            ),
-            "lean_prosecutor": True,
-            "notes": "Eliminates the alternate suspect. If the defense has been building the Ray T. theory, this collapses it."
-        },
-        {
-            "id": "E10_DEBT_RECORD",
-            "title": "Loan Record - Informal Debt",
-            "public_text": (
-                "A handwritten note recovered from Marcus K.'s locker confirms Dean V. borrowed $1,400 "
-                "in August, with a written agreement to repay by October 31st - two weeks before the murder. "
-                "No repayment was ever made."
-            ),
-            "lean_prosecutor": True,
-            "notes": "Establishes concrete motive and that the debt dispute was real and documented."
-        }
+        {"id": "E1_GATE_CCTV", "name": "Gate Camera Stills",
+         "description": "Dean leaves through the main gate at 21:18 and strolls back in at 21:41. That's 23 minutes, and The Anvil is an 11-minute walk each way. Someone check the math.",
+         "image": "res://assets/evidence/nordsteel/gate_cctv.png", "map_location": "main_gate",
+         "roles": ["PROSECUTOR"]},
+        {"id": "E2_ID_BADGE", "name": "Dean's ID Badge",
+         "description": "Found 2 meters from the body. The clip is worn loose and the photo is, frankly, unflattering. Dropped tonight, or weeks ago on a smoke break?",
+         "image": "res://assets/evidence/nordsteel/id_badge.png", "map_location": "badge",
+         "roles": ["PROSECUTOR", "DEFENDANT"]},
+        {"id": "E3_TEXT_MESSAGE", "name": "The 20:55 Text",
+         "description": "Dean to Marcus: 'We're settling this tonight.' A threat, or a man finally ready to pay back $1,400? No emoji to help us.",
+         "image": "res://assets/evidence/nordsteel/text_message.png", "map_location": "main_hall",
+         "roles": ["PROSECUTOR", "DEFENDANT"]},
+        {"id": "E4_OILY_SLEEVE", "name": "Dean's Oily Sleeve",
+         "description": "Rust and machine oil on Dean's right sleeve, the same mix as around Warehouse B. Dean drives a forklift past that building every single shift.",
+         "image": "res://assets/evidence/nordsteel/oily_sleeve.png", "map_location": "warehouse_b",
+         "roles": ["PROSECUTOR"]},
+        {"id": "E5_BAR_MAYBE", "name": "The Bartender's 'Maybe'",
+         "description": "Lisa at The Anvil thinks she served a Pilsner to someone Dean-shaped between 21:15 and 21:40. She can't confirm the face, the name, or the exact time.",
+         "image": "res://assets/evidence/nordsteel/bar_maybe.png", "map_location": "the_anvil",
+         "roles": ["DEFENDANT"]},
+        {"id": "E6_HR_COMPLAINT", "name": "HR Complaint vs. Ray T.",
+         "description": "Two days before the murder, Marcus reported his supervisor Ray for faking overtime. A coworker heard the two of them shouting at 18:30 that same evening.",
+         "image": "res://assets/evidence/nordsteel/hr_complaint.png", "map_location": "main_hall",
+         "roles": ["DEFENDANT"]},
     ],
 
     # -------------------------

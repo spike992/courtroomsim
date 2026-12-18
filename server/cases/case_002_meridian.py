@@ -118,62 +118,30 @@ CASE = CasePack(
     },
 
     evidence_cards=[
-        {
-            "id": "E1_KEYCARD_LOG",
-            "title": "Keycard Log - Alarm Disarm",
-            "public_text": "The alarm system was disarmed at 20:41 using Elena R.'s keycard credentials, and re-armed at 21:16.",
-            "lean_prosecutor": True,
-            "notes": "Spine of the prosecution case. Defense will argue the card was cloned."
-        },
-        {
-            "id": "E2_GLOVE",
-            "title": "Black Glove at Loading Dock",
-            "public_text": "A single black glove, size M, was found dropped beside the unlocked rear loading door.",
-            "lean_prosecutor": True,
-            "notes": "No DNA match has been confirmed. Suggestive, not conclusive."
-        },
-        {
-            "id": "E3_EARLY_EXIT",
-            "title": "Early Departure",
-            "public_text": "Elena clocked out at 20:35, six minutes before the alarm was disarmed, citing a migraine.",
-            "lean_prosecutor": True,
-            "notes": "Timing is damning on its face; the migraine is unverified."
-        },
-        {
-            "id": "E4_TAXI_RECEIPT",
-            "title": "Taxi App Receipt",
-            "public_text": "A ride-hailing receipt shows a trip starting outside the gallery at 20:38 and ending in Elena's neighborhood at 21:04.",
-            "lean_prosecutor": False,
-            "notes": "Supports the alibi, though the drop-off was two blocks from her home."
-        },
-        {
-            "id": "E5_INSURANCE_REVALUE",
-            "title": "Insurance Re-valuation",
-            "public_text": "'The Blue Hour' was re-insured at $480,000 six weeks before the gala, up from a prior value of $150,000.",
-            "lean_prosecutor": False,
-            "notes": "Points to a financial motive for the gallery itself, not the assistant."
-        },
-        {
-            "id": "E6_ALARM_CODE",
-            "title": "Alarm Code Change",
-            "public_text": "The alarm was re-coded on February 26th. The distribution list shows only senior curators received the new code; Elena is not on it.",
-            "lean_prosecutor": False,
-            "notes": "Undercuts the idea that Elena could have disarmed the system knowingly."
-        },
-        {
-            "id": "E7_FINANCES",
-            "title": "Bank Records",
-            "public_text": "Elena is overdrawn by several hundred dollars and has missed two small loan payments.",
-            "lean_prosecutor": True,
-            "notes": "Motive by desperation - but no large deposit ever appeared in her accounts."
-        },
-        {
-            "id": "E8_DONOR_SIGHTING",
-            "title": "Donor Sighting",
-            "public_text": "A donor reported seeing a 'tall figure in a dark coat' near the main hall around 21:00.",
-            "lean_prosecutor": False,
-            "notes": "Elena is 5'4\". The description doesn't fit her."
-        }
+        {"id": "E1_KEYPAD_LOG", "name": "Alarm Keypad Log",
+         "description": "Disarmed at 20:41 and re-armed at 21:16, both times with Elena's credentials. The system also takes logins from a staff phone portal nobody ever updates.",
+         "image": "res://assets/evidence/meridian/keypad_log.png", "map_location": "keypad",
+         "roles": ["PROSECUTOR"]},
+        {"id": "E2_LONE_GLOVE", "name": "One Black Glove",
+         "description": "Size M, dropped beside the rear loading door. Its partner is missing. So is a $480,000 painting. Coincidence is working overtime tonight.",
+         "image": "res://assets/evidence/meridian/lone_glove.png", "map_location": "glove",
+         "roles": ["PROSECUTOR", "DEFENDANT"]},
+        {"id": "E3_SIGN_OUT_SHEET", "name": "Front Desk Sign-Out",
+         "description": "Elena signed out at 20:35, citing a migraine. Six minutes later the alarm went off-line. Her handwriting says 'in pain'. Or possibly 'in a hurry'.",
+         "image": "res://assets/evidence/meridian/sign_out_sheet.png", "map_location": "front_desk",
+         "roles": ["PROSECUTOR"]},
+        {"id": "E4_TAXI_RECEIPT", "name": "Taxi App Receipt",
+         "description": "Picked up outside the gallery at 20:38, dropped off near Elena's home at 21:04 - two streets short of her door. Five stars for the driver. No tip.",
+         "image": "res://assets/evidence/meridian/taxi_receipt.png", "map_location": "taxi_pickup",
+         "roles": ["DEFENDANT"]},
+        {"id": "E5_INSURANCE", "name": "Insurance Re-valuation",
+         "description": "Six weeks before the gala, 'The Blue Hour' was re-insured at $480,000, up from $150,000. Somebody suddenly loved that painting a lot more.",
+         "image": "res://assets/evidence/meridian/insurance.png", "map_location": "curators_office",
+         "roles": ["DEFENDANT"]},
+        {"id": "E6_NAPKIN_SKETCH", "name": "Donor's Napkin Sketch",
+         "description": "A donor saw a 'tall figure in a dark coat' by the partition around 21:00 and drew it on a cocktail napkin. Elena is 5'4\". The sketch looks like a coat rack.",
+         "image": "res://assets/evidence/meridian/napkin_sketch.png", "map_location": "partition",
+         "roles": ["PROSECUTOR", "DEFENDANT"]},
     ],
 
     questions_pool=[
