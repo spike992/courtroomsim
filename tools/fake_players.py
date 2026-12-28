@@ -17,6 +17,15 @@ import json
 
 import aiohttp
 
+# wss:// with an up-to-date certificate list: some Windows Python installs pick
+# an expired root from the system store and refuse Railway's (valid) certificate
+try:
+    import ssl
+    import certifi
+    SSL_CTX = ssl.create_default_context(cafile=certifi.where())
+except ImportError:
+    SSL_CTX = None   # pip install certifi if wss:// fails with CERTIFICATE_VERIFY_FAILED
+
 MERIDIAN = "THEFT_002_MERIDIAN"
 
 SCRIPT = {
@@ -86,7 +95,7 @@ class Bot:
 
     async def run(self):
         async with aiohttp.ClientSession() as session:
-            async with session.ws_connect(self.url, max_msg_size=0) as ws:
+            async with session.ws_connect(self.url, max_msg_size=0, ssl=SSL_CTX) as ws:
                 self.ws = ws
                 self.later(self.find_room())
                 async for msg in ws:
