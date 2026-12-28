@@ -26,10 +26,11 @@ SCRIPT = {
             "Your Honor, at 20:35 Elena R. walks out claiming a migraine. Six minutes later her credentials switch the alarm off. "
             "She knew the building, she knew the system, and she was drowning in debt. The log doesn't get headaches."
         ],
-        "evidence": [
-            "E1 - Keycard log: the alarm was disarmed at 20:41 with Elena's credentials and re-armed at 21:16.",
-            "E7 - Bank records: overdrawn, two missed loan payments. That is motive.",
-        ],
+        # evidence card id -> what the bot says while presenting it (first ones listed are presented first)
+        "evidence": {
+            "E1_KEYPAD_LOG": "Her credentials switched the alarm off at 20:41 and back on at 21:16. The log doesn't get migraines.",
+            "E3_SIGN_OUT_SHEET": "She signs out at 20:35, and six minutes later the alarm is down. That's not a headache, that's a schedule.",
+        },
         # (witness id, [question ids to ask, in order])
         "witnesses": [("W05", ["W05_Q2", "W05_Q3"]), ("W13", ["W13_Q1", "W13_Q3"]), ("W09", ["W09_Q1", "W09_Q2"])],
         "debate": [
@@ -43,10 +44,10 @@ SCRIPT = {
             "I left sick, I got in a cab, and I was across town while that painting walked out the back door. "
             "My card has been on a desk where anyone could copy it. I never got the new code. Victor did."
         ],
-        "evidence": [
-            "E4 - Taxi receipt: a ride from the gallery at 20:38 to my neighborhood at 21:04.",
-            "E5 - Insurance: the painting was re-insured from $150,000 to $480,000 six weeks before the gala.",
-        ],
+        "evidence": {
+            "E4_TAXI_RECEIPT": "I was in a cab from 20:38 to 21:04. Hard to steal a painting from the back seat of a taxi.",
+            "E5_INSURANCE": "Somebody tripled the insurance six weeks before the gala. It wasn't me. Ask who signs the policies.",
+        },
         "witnesses": [("W03", ["W03_Q1", "W03_Q3"]), ("W12", ["W12_Q1", "W12_Q2"]), ("W17", ["W17_Q1", "W17_Q3"])],
         "debate": [
             "The taxi driver says I never touched my phone. A portal log can be faked; a man watching me in his mirror can't.",
@@ -62,6 +63,8 @@ class Bot:
         self.s = SCRIPT[role]
         self.case_id = ""
         self.pool = []
+        self.hand = []          # evidence cards dealt to this bot
+        self.presented = set()  # every card already in the court record
         self.taken = set()
         self.calls = 0
         self.ws = None
@@ -122,11 +125,18 @@ class Bot:
             case = p.get("case", p)
             self.case_id = case.get("case_id", "")
             self.pool = [w["id"] for w in case.get("witness_pool", [])]
+            self.hand = case.get("evidence", [])
+            self.presented = set()
             self.taken, self.calls = set(), 0
             self.log(f"case: {case.get('title')}")
         elif t == "PHASE_CHANGE":
             self.log("phase ->", p.get("phase"))
             self.later(self.play_phase(p.get("phase")))
+        elif t == "EVIDENCE_TURN":
+            if p.get("turn") == self.role:
+                self.later(self.present_evidence())
+        elif t == "EVIDENCE_PRESENTED":
+            self.presented.add(p["evidence"]["id"])
         elif t == "WITNESS_TURN":
             if p.get("turn") == self.role:
                 self.later(self.call_witness())
@@ -152,16 +162,30 @@ class Bot:
         if phase == "OPENING":
             await self.wait(4 + lag)
             await self.send("SUBMIT_OPENING", {"text": self.lines("opening")[0]})
-        elif phase == "EVIDENCE":
-            await self.wait(3 + lag)
-            for line in self.lines("evidence"):
-                await self.send("SUBMIT_EVIDENCE", {"text": line})
-                await self.wait(12)
         elif phase == "DEBATE":
             await self.wait(4 + lag)
             for line in self.lines("debate"):
                 await self.send("SUBMIT_DEBATE", {"text": line})
                 await self.wait(12)
+
+    async def present_evidence(self):
+        """On its evidence turn: show one card, explain it, then step down.
+        The judge's Next moves the turn on."""
+        scripted = self.s["evidence"] if self.case_id == MERIDIAN else {}
+        free = [c for c in self.hand if c["id"] not in self.presented]
+        # scripted cards first (in script order), then whatever is left
+        free.sort(key=lambda c: list(scripted).index(c["id"]) if c["id"] in scripted else len(scripted))
+        if not free:
+            return
+        card = free[0]
+        await self.wait(4)
+        self.log(f"presents {card['name']}")
+        await self.send("PRESENT_EVIDENCE", {"evidence_id": card["id"]})
+        await self.wait(4)
+        line = scripted.get(card["id"]) or f"Look closely at the {card['name']}. {card['description']}"
+        await self.send("EXPLAIN_EVIDENCE", {"text": line})
+        await self.wait(10)
+        await self.send("END_PRESENTATION")
 
     def next_pick(self):
         plan = self.s["witnesses"] if self.case_id == MERIDIAN else []
