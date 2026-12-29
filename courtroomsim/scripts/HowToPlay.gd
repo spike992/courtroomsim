@@ -198,13 +198,12 @@ func first_item() -> Control:
 
 # Left and Right always turn the page, whatever has the focus
 func _input(event: InputEvent) -> void:
-	super(event)
-	if leaving:
-		return
 	for a in [["ui_left", -1], ["ui_right", 1]]:
-		if event.is_action_pressed(a[0]):
+		if event.is_action_pressed(a[0]) and not leaving:
 			get_viewport().set_input_as_handled()
 			_turn(a[1])
+			return
+	super(event)
 
 func _link() -> void:
 	chain(_tabs + [prev_btn, next_btn, back])

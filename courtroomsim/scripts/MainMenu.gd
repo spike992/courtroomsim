@@ -122,10 +122,9 @@ func _input(event: InputEvent) -> void:
 			and event.is_pressed():
 		get_viewport().set_input_as_handled()
 		_settle()
-
-# --------------------------------------------------
-# keyboard: arrows and Enter work by themselves once something has focus
-# --------------------------------------------------
+	elif not (_chosen or _intro or _form) and wakes_keyboard(event):
+		get_viewport().set_input_as_handled()
+		(quit_file if event.is_action_pressed("ui_up") else play_file).grab_focus()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if _chosen or _intro or _form:
@@ -136,14 +135,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			_quit()
 		else:
 			quit_file.grab_focus()
-	elif get_viewport().gui_get_focus_owner() == null:
-		if event.is_action_pressed("ui_up"):
-			quit_file.grab_focus()
-		else:
-			for a in ["ui_down", "ui_left", "ui_right", "ui_accept", "ui_focus_next"]:
-				if event.is_action_pressed(a):
-					play_file.grab_focus()
-					break
 
 # --------------------------------------------------
 # choosing

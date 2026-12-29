@@ -13,6 +13,8 @@ func _on_message(msg: Dictionary) -> void:
 
 		"PLAYER_LIST_UPDATE":
 			GameState.last_player_list = p
+			# the host can change at any time: whoever hosted may have left
+			GameState.is_host = GameState.client_id != "" and str(p.get("host_id", "")) == GameState.client_id
 			GameState.players_by_role.clear()
 			GameState.appearance_by_role.clear()
 			for player in p.get("players", []):
@@ -22,8 +24,16 @@ func _on_message(msg: Dictionary) -> void:
 					GameState.appearance_by_role[r] = player.get("appearance", {})
 
 		"ROLE_ASSIGN":
+			if GameState.room_code == "":      # we left just as the host started
+				return
 			GameState.role = p.get("role", "")
-			SceneRouter.goto("role_reveal")
+			GameState.role_revealed = false
+			GameState.current_phase = ""
+			var here := get_tree().current_scene
+			if here is DeskScreen and not here.leaving:
+				here.leave_to("role_reveal")
+			else:
+				SceneRouter.goto("role_reveal")
 
 		"CASE_ASSIGNED":
 			GameState.case_payload = p
@@ -58,17 +68,28 @@ func _on_message(msg: Dictionary) -> void:
 
 		"PHASE_CHANGE":
 			var phase: String = p.get("phase", "")
+			if GameState.room_code == "":
+				return
 			GameState.current_phase = phase
+			GameState.phase_since = Time.get_ticks_msec()
+			# the first phase starts together with the role reveal, which goes on to
+			# the courtroom by itself when it has finished
+			if phase == "BRIEFING":
+				return
 			var current := get_tree().current_scene
 			if current == null or current.scene_file_path != "res://scenes/GameScreen.tscn":
 				SceneRouter.goto("game")
 
 		"GAME_RESULT":
+			if GameState.room_code == "":
+				return
 			GameState.game_result = p
 			SceneRouter.goto("verdict")
 
 		"REMATCH":
 			# host reset the room; everyone returns to the lobby for another game
+			if GameState.room_code == "":
+				return
 			GameState.game_result = {}
 			GameState.current_phase = ""
 			GameState.openings = {}
@@ -78,4 +99,7 @@ func _on_message(msg: Dictionary) -> void:
 			# roles may rotate: the next CASE_ASSIGNED deals a fresh hand
 			GameState.evidence_hand = []
 			GameState.reset_evidence()
+			var waiting := get_tree().current_scene
+			if waiting is DeskScreen and waiting.screen == "lobby" and not waiting.leaving:
+				return                         # already there; the player list follows
 			SceneRouter.goto("lobby")

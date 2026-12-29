@@ -17,6 +17,8 @@ var players_by_role: Dictionary = {}  # role -> username
 var last_player_list: Dictionary = {} # last PLAYER_LIST_UPDATE payload (full snapshot)
 var room_name: String = ""
 var current_phase: String = ""
+var phase_since: int = 0              # Time.get_ticks_msec() when that phase began
+var role_revealed: bool = false       # the envelope has told us our role in this game
 
 # witness system
 var witness_pool: Array = []          # every witness in the case: {id, name, description}

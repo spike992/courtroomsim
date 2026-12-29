@@ -284,6 +284,114 @@ def door():
     return room(np.tanh(x * 1.3), rng, 0.8, 0.14)
 
 
+# --- the lobby and the role reveal ---
+
+BRASS = [(1240, 0.8, 0.050), (2310, 0.6, 0.040), (3480, 0.4, 0.026), (5150, 0.2, 0.014)]
+
+
+def sit(i):
+    """Somebody drops into a big wooden chair: a thud, the joints, the leather."""
+    rng = np.random.RandomState(1400 + i)
+    k = (1.0, 0.92)[i]
+    x = silence(0.42)
+    m = int(0.30 * SR)
+    add(x, thump(m, 140 * k, 62 * k, 0.050, 0.016), 0, 1.0)
+    add(x, knock(rng, m, WOOD, k * 0.85) * 0.5, 0)
+    add(x, band(rng, m, 250, 1300) * decay(m, 0.022), 0, 0.5)
+    n = int(0.16 * SR)                                       # creak: a slow, rough buzz
+    f = np.linspace(46, 70, n) * k
+    grit = np.maximum(0, np.sin(2 * np.pi * np.cumsum(f) / SR)) ** 8
+    add(x, grit * band(rng, n, 500, 1700) * swell(n, 0.4), 0.10, 0.5)
+    return room(x, rng, 0.35, 0.08)
+
+
+def plate(i):
+    """A brass nameplate slapped onto its screws."""
+    rng = np.random.RandomState(1500 + i)
+    k = (1.0, 1.07)[i]
+    n = int(0.26 * SR)
+    x = knock(rng, n, BRASS, k) * 0.7 + thump(n, 260 * k, 170 * k, 0.018) * 0.7
+    x += band(rng, n, 1500, 6000) * decay(n, 0.004, 0.0002) * 0.6
+    add(x, knock(rng, int(0.12 * SR), BRASS, k * 1.12), 0.055, 0.22)
+    return x
+
+
+def lamp():
+    """A heavy switch, then the lamp flickers and hums for a moment."""
+    rng = np.random.RandomState(1600)
+    x = silence(0.55)
+    m = int(0.08 * SR)
+    for at, g, k in ((0.0, 1.0, 1.0), (0.045, 0.55, 1.2)):
+        add(x, knock(rng, m, [(620, 0.8, 0.010), (1480, 0.6, 0.007), (2900, 0.4, 0.004)], k), at, g)
+        add(x, band(rng, m, 900, 5000) * decay(m, 0.003, 0.0002), at, 0.5 * g)
+    n = int(0.48 * SR)
+    t = np.arange(n) / SR
+    hum = sum(a * np.sin(2 * np.pi * f * t) for f, a in ((100, 0.6), (200, 1.0), (300, 0.5), (400, 0.45), (700, 0.2)))
+    gate = np.where((t < 0.03) | (t > 0.055), 1.0, 0.1)       # the flicker
+    add(x, hum * gate * np.exp(-t / 0.16) * np.minimum(1, t / 0.004), 0.05, 0.16)
+    return x
+
+
+def hinge(opening):
+    """The big courtroom door: latch and creak, or creak and thud."""
+    rng = np.random.RandomState(1700 + opening)
+    x = silence(0.75)
+    n = int((0.36 if opening else 0.24) * SR)
+    f = np.linspace(58, 96, n) if opening else np.linspace(88, 60, n)
+    f = f * (1 + 0.08 * np.sin(2 * np.pi * 5.5 * np.arange(n) / SR))
+    grit = np.maximum(0, np.sin(2 * np.pi * np.cumsum(f) / SR)) ** 6
+    creak = grit * (band(rng, n, 380, 900) + 0.6 * band(rng, n, 1100, 2100)) * swell(n, 0.45, 1.2)
+    m = int(0.28 * SR)
+    if opening:
+        add(x, knock(rng, m, [(480, 0.8, 0.016), (1130, 0.6, 0.010), (2350, 0.4, 0.006)]), 0, 0.55)
+        add(x, thump(m, 150, 90, 0.030), 0.01, 0.4)
+        add(x, creak, 0.05, 0.85)
+    else:
+        add(x, creak, 0, 0.55)
+        add(x, thump(m, 130, 55, 0.060, 0.014) + knock(rng, m, WOOD, 0.75) * 0.45, 0.22, 1.0)
+        add(x, knock(rng, m, [(520, 0.8, 0.012), (1240, 0.6, 0.008)]), 0.26, 0.35)
+    return room(x, rng, 0.8, 0.12)
+
+
+def steps(i):
+    """Two steps on a wooden floor."""
+    rng = np.random.RandomState(1800 + i)
+    x = silence(0.34)
+    for at, g, k in ((0.0, 1.0, 1.0), (0.16 + 0.01 * i, 0.8, 0.94)):
+        m = int(0.12 * SR)
+        add(x, thump(m, 165 * k, 88 * k, 0.020) + knock(rng, m, WOOD, k * 1.1) * 0.35 + band(rng, m, 400, 2000) * decay(m, 0.008) * 0.4, at, g)
+    return room(x, rng, 0.4, 0.10)
+
+
+def seal():
+    """A wax seal snapping: one hard crack and the crumbs."""
+    rng = np.random.RandomState(1900)
+    x = silence(0.36)
+    m = int(0.10 * SR)
+    add(x, knock(rng, m, [(880, 0.9, 0.010), (2050, 0.8, 0.007), (3900, 0.6, 0.004)]), 0, 0.9)
+    add(x, band(rng, m, 1200, 7500) * decay(m, 0.005, 0.0002), 0, 1.0)
+    add(x, thump(m, 240, 130, 0.014), 0, 0.6)
+    add(x, crackle(rng, int(0.26 * SR), 16, 2000, 8000, 0.007) * np.linspace(1, 0, int(0.26 * SR)) ** 1.5, 0.03, 0.7)
+    return room(x, rng, 0.5, 0.10)
+
+
+def reveal():
+    """The role is out: a deep drum, and a low chord that hangs in the hall."""
+    rng = np.random.RandomState(2000)
+    n = int(2.0 * SR)
+    t = np.arange(n) / SR
+    x = thump(n, 128, 55, 0.30, 0.035) * 1.2
+    x += knock(rng, n, [(82, 0.8, 0.42), (123, 0.5, 0.30), (164, 0.35, 0.22), (201, 0.2, 0.15)]) * 0.6
+    x += band(rng, n, 300, 2400) * decay(n, 0.012, 0.0003) * 0.6
+    chord = np.zeros(n)
+    for f, a in ((73.4, 1.0), (110.0, 0.8), (146.8, 0.7), (174.6, 0.5), (220.0, 0.35)):
+        for d in (-0.4, 0.5):                                 # two slightly different players per note
+            ph = 2 * np.pi * (f + d) * t
+            chord += a * (np.sin(ph) + 0.45 * np.sin(2 * ph) + 0.22 * np.sin(3 * ph) + 0.10 * np.sin(4 * ph))
+    x += chord * np.minimum(1, t / 0.035) * np.exp(-t / 0.55) * 0.17
+    return room(np.tanh(x * 1.2), rng, 1.8, 0.22, 1800)
+
+
 VOWELS = [(300, 870), (400, 1700), (530, 1850), (640, 1190), (570, 840), (440, 1020), (490, 1350), (690, 1660)]
 
 
@@ -351,9 +459,17 @@ if __name__ == "__main__":
         save(f"notch_{i + 1}", notch(i), -14)
     for i in range(2):
         save(f"pen_{i + 1}", pen(i), -12)
+        save(f"sit_{i + 1}", sit(i), -6)
+        save(f"plate_{i + 1}", plate(i), -9)
+        save(f"steps_{i + 1}", steps(i), -10)
     save("gavel", gavel(), -1)
     save("form_open", form(True), -9)
     save("form_close", form(False), -10)
     save("knock", door(), -5)
     save("plaque_drop", plaque(), -6)
+    save("lamp", lamp(), -9)
+    save("door_open", hinge(True), -8)
+    save("door_close", hinge(False), -6)
+    save("seal", seal(), -5)
+    save("reveal", reveal(), -2)
     save("murmur_loop", murmur(), -9, 22050, loop=True)

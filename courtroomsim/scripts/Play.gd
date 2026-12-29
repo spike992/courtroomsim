@@ -174,7 +174,7 @@ func _build_docket() -> void:
 	scroll.size = Vector2(LINE + 8, ROW * ROWS_SHOWN) * MenuFeel.ART
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.follow_focus = true
-	_style_bar(scroll.get_v_scroll_bar())
+	PaperSheet.ink_bar(scroll.get_v_scroll_bar(), ROW)
 	scroll.get_v_scroll_bar().value_changed.connect(func(_v): _clear_ink())      # the ink would stay behind
 	pages.docket.add_child(scroll)
 	room_list = Control.new()
@@ -208,18 +208,6 @@ func _build_closed() -> void:
 func _centred(l: Label) -> void:
 	l.size.x = sheet.size.x
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-
-# a strip of ink down the edge of the paper, moving by whole rows
-func _style_bar(bar: VScrollBar) -> void:
-	bar.step = ROW * MenuFeel.ART
-	bar.custom_minimum_size.x = 5 * MenuFeel.ART
-	for s in [["scroll", Color8(207, 194, 163)], ["scroll_focus", Color8(207, 194, 163)], ["grabber", Color8(122, 88, 58)],
-			["grabber_highlight", Color8(158, 43, 47)], ["grabber_pressed", Color8(110, 28, 34)]]:
-		var box := StyleBoxFlat.new()
-		box.bg_color = s[1]
-		box.content_margin_left = 2.5 * MenuFeel.ART
-		box.content_margin_right = 2.5 * MenuFeel.ART
-		bar.add_theme_stylebox_override(s[0], box)
 
 ## A file was chosen: its sheet comes onto the bench.
 func choose(page: String) -> void:

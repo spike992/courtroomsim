@@ -1,6 +1,6 @@
 class_name MenuFeel
 ## Every number that decides how the desk screens feel (main menu, Play,
-## Character, How to Play, Settings): timings (seconds),
+## Character, How to Play, Settings, lobby, role reveal): timings (seconds),
 ## distances (art pixels) and volumes (dB). Change them here, nowhere else.
 
 const ART := 3.0                 # one art pixel in UI units (5 screen pixels at 1080p)
@@ -66,6 +66,37 @@ const ROOMS_EVERY := 4.0         # seconds between two looks at the public rooms
 const ANSWER_WAIT := 6.0         # give up on the server after this long
 const ADMIT_HOLD := 0.34         # time to read ADMITTED before the lobby opens
 
+# --- the lobby ---
+const SIT_DROP := 16.0           # how far a player drops onto the platform...
+const SIT_TIME := 0.11           # ...and how fast
+const PLATE_AFTER := 0.10        # then the nameplate is slapped on
+const STAND_UP_TIME := 0.22      # jumping down from the platform
+const PLATE_FALL := 0.30         # the nameplate drops behind the bench
+const LAMP_FLICKER := [0.05, 0.04, 0.06]      # READY: on, off, on, off...
+const DOOR_FRAME := 0.06         # seconds per frame of the swinging door
+const WALK_TIME := 0.34          # from the door to a place in the hall
+const NEWS_HOLD := 2.6           # "Ann joined." and errors, before the usual line returns
+const COPIED_HOLD := 1.4         # "Copied!" on the button
+const LEAVE_TWICE := 3.0         # Esc has to be pressed again within this time
+const PICK_HOLD := 0.22          # the chosen case stays circled, then the list goes away
+
+# --- the role reveal: seconds after the desk has been cleared. From START to the
+#     case file takes 5 seconds, as it did when the courtroom had its own intro. ---
+const REVEAL_GAVEL := 0.04       # silence in court
+const REVEAL_ENVELOPE := 0.34    # the envelope starts to fall...
+const REVEAL_FALL := 0.17        # ...and takes this long
+const REVEAL_CRACK := 1.02       # the seal breaks
+const REVEAL_OPEN := 1.16        # the flap folds up...
+const REVEAL_FLAP_FRAME := 0.04  # ...seconds per frame
+const REVEAL_RISE := 1.34        # the letter comes out...
+const REVEAL_RISE_TIME := 0.30   # ...and takes this long
+const REVEAL_ROLE := 1.84        # the seal of your role hits the paper
+const REVEAL_GOAL := 2.30        # what you have to do
+const REVEAL_END := 4.36         # on to the courtroom
+const REVEAL_PATIENCE := 2.0     # the trial still hasn't begun: back to the lobby
+const REVEAL_DARK := 0.42        # how dark the room gets before the role (1 = normal)
+const REVEAL_SHAKE := 3
+
 # --- name form ---
 const FORM_IN := 0.24
 const FORM_OUT := 0.15
@@ -89,6 +120,14 @@ const SOUNDS := {
 	"pen":         {"takes": 2, "db": -8.0,  "pitch": 0.05, "gap": 0.03},
 	"notch":       {"takes": 3, "db": -8.0,  "pitch": 0.03, "gap": 0.035},
 	"knock":       {"takes": 1, "db": -5.0,  "pitch": 0.03, "gap": 0.3},
+	"sit":         {"takes": 2, "db": -5.0,  "pitch": 0.05, "gap": 0.03},
+	"plate":       {"takes": 2, "db": -9.0,  "pitch": 0.05, "gap": 0.03},
+	"lamp":        {"takes": 1, "db": -5.0,  "pitch": 0.03, "gap": 0.0},
+	"door_open":   {"takes": 1, "db": -8.0,  "pitch": 0.05, "gap": 0.1},
+	"door_close":  {"takes": 1, "db": -8.0,  "pitch": 0.05, "gap": 0.1},
+	"steps":       {"takes": 2, "db": -8.0,  "pitch": 0.06, "gap": 0.05},
+	"seal":        {"takes": 1, "db": -3.0,  "pitch": 0.03, "gap": 0.0},
+	"reveal":      {"takes": 1, "db": -2.0,  "pitch": 0.0,  "gap": 0.0},
 }
 const MURMUR_DB := -14.0
 const MURMUR_FADE_IN := 1.6
@@ -101,6 +140,7 @@ const MURMUR_SCENES := {
 	"res://scenes/Settings.tscn": 0.8,       # audible, so the Music slider can be judged
 	"res://scenes/HowToPlay.tscn": 0.45,
 	"res://scenes/CharacterCreate.tscn": 0.45,
+	"res://scenes/lobby.tscn": 0.55,         # a full gallery, waiting for the trial
 }
 
 static func art(name: String) -> Texture2D:

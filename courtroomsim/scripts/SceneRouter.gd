@@ -43,8 +43,7 @@ func _ready() -> void:
 
 ## Change to `scene` (a short name from SCENES, or a full res:// path),
 ## fading out and back in. If called while a transition is already running,
-## the request is remembered (latest wins) and applied when it finishes — this
-## matters because the server fires ROLE_ASSIGN and PHASE_CHANGE back to back.
+## the request is remembered (latest wins) and applied when it finishes.
 ## With fade = 0 it's a straight cut: the desk screens (see DeskScreen.gd) share
 ## one background, so nothing needs hiding.
 func goto(scene: String, fade := 0.25) -> void:

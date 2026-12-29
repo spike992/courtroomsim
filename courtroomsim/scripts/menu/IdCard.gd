@@ -39,7 +39,7 @@ func _ready() -> void:
 
 ## Shows the current name and portrait from GameState.
 func refresh() -> void:
-	var lines := _wrap(GameState.username)
+	var lines := wrap_name(GameState.username, TEXT_WIDTH)
 	_name[0].text = lines[0]
 	_name[1].text = lines[1]
 	_name[1].add_theme_color_override("font_color", CaseFile.INK)
@@ -57,23 +57,23 @@ func refresh() -> void:
 	_portrait.region_rect = used
 	_portrait.position = (WINDOW.position + Vector2((WINDOW.size.x - used.size.x) / 2.0, WINDOW.size.y - used.size.y)).floor() * MenuFeel.ART
 
-# One line if it fits, else two: broken at a space where possible.
-func _wrap(text: String) -> Array[String]:
-	if _fits(text):
+## A name on one line of `width` art px if it fits, else on two: broken at a
+## space where possible.
+static func wrap_name(text: String, width: float) -> Array[String]:
+	var font := ThemeDB.get_project_theme().default_font
+	var fits := func(t: String) -> bool:
+		return font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x <= width * MenuFeel.ART
+	if fits.call(text):
 		return [text, ""]
 	var cut := text.length()
-	while cut > 1 and not _fits(text.left(cut)):
+	while cut > 1 and not fits.call(text.left(cut)):
 		cut -= 1
 	var space := text.left(cut + 1).rfind(" ")
 	if space > 0:
 		cut = space
 	var rest := text.substr(cut).strip_edges()
-	if not _fits(rest):
-		while rest.length() > 1 and not _fits(rest + "."):
+	if not fits.call(rest):
+		while rest.length() > 1 and not fits.call(rest + "."):
 			rest = rest.left(-1)
 		rest += "."
 	return [text.left(cut), rest]
-
-func _fits(text: String) -> bool:
-	var font := _name[0].get_theme_font("font")
-	return font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x <= TEXT_WIDTH * MenuFeel.ART

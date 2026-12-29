@@ -1,6 +1,6 @@
 Art and sounds of the desk screens
 ==================================
-Main menu, Play, Character, How to Play, Settings.
+Main menu, Play, Character, How to Play, Settings, lobby, role reveal.
 
 All of these are temporary, generated files, to be replaced before release.
 Replace any file with your own under the same name; no code has to change.
@@ -12,7 +12,8 @@ Keep the size and the frame count, or change the numbers given in brackets.
 (The scenes and scripts named here are in scenes/ and scripts/.)
 
 They were made by tools/ui_art/make_menu_art.py (main menu, bench, cursor),
-tools/ui_art/make_desk_art.py (the four screens behind it) and
+tools/ui_art/make_desk_art.py (the four screens behind it),
+tools/ui_art/make_lobby_art.py (lobby and role reveal) and
 tools/ui_sfx/make_menu_sfx.py.
 Running those again OVERWRITES the files here, so don't once real art is in.
 
@@ -107,6 +108,38 @@ slider_beam.png                 117x18    1   Beam of a scale: 0% at x = 8, 100%
                                               per percent.
 slider_weight.png               51x20     3   The weight on it: normal, hovered, held.
 
+LOBBY: THE THREE SEATS [positions: menu/Seat.gd and the top of lobby.gd]
+seat_judge.png                  300x116   3   Banner, chair and platform in the colour of the role:
+seat_prosecutor.png             300x108   3   empty (lights off), taken, ready (lamp on). The feet
+seat_defendant.png              300x108   3   stand at y = 80, the role is written at y = 5-15.
+seat_lamp.png                   104x20    2   The READY sign over a seat: off, lit.
+seat_plate.png                  84x24     1   Brass nameplate, for a name on one or two lines.
+seat_tag.png                    30x15     1   Little card: Host, You.
+
+LOBBY: THE ROOM AND THE HOST'S SHEET [positions: lobby.gd, menu/Hall.gd, menu/CaseList.gd]
+hall_door.png                   186x76    3   Door for players without a seat: closed, ajar, open.
+                                              They stand in the opening, 44x64 from 9,10.
+hall_board.png                  62x38     1   Chalkboard with their names, three lines.
+room_sign.png                   120x28    1   Name of the room, inside the gold line (110x18 from 5,5).
+id_slip.png                     250x30    1   Slip with the room ID on two lines (rules at y = 13 and
+                                              24), room for two buttons right of x = 108.
+order_sheet.png                 210x64    1   The host's sheet: case, voice chat, Start; news go below
+                                              the rule at y = 45.
+case_line.png                   570x16    3   The chosen case, opens the list: normal, hovered, pressed.
+case_row.png                    534x18    3   One case on the list: normal, hovered, chosen.
+The list itself is docket_sheet.png.
+
+ROLE REVEAL [positions: top of role_reveal.gd; times: REVEAL_* in menu/MenuFeel.gd]
+envelope_back.png               268x112   1   Inside of the envelope, behind the letter.
+envelope_front.png              268x112   1   The pocket in front of it. The address goes at y = 88-110.
+envelope_flap.png               1340x126  5   The flap from closed to wide open. The envelope's top
+                                              edge is row 62 of the picture.
+wax_seal.png                    192x46    4   Whole, cracked, left half, right half.
+letter.png                      252x152   1   The letter: two lines of header right of the crest, photo
+                                              at 17,45 (50x86; 1 pixel is 2x2), text from x = 80.
+role_seal.png                   138x58    3   Ribbon stamped next to the role: Judge, Prosecutor,
+                                              Defendant.
+
 CURSOR [click points: LOOKS in menu/CursorHand.gd, in art pixels]
 Drawn with a red cuff and a double dark outline, or it vanishes on paper.
 cursor_normal.png               20x22     1   Click point 2,1 (fingertip)
@@ -130,7 +163,16 @@ page_1..3.wav                   0.26 s        A handbook page turns.
 pen_1..2.wav                    0.13-0.14 s   Pen on paper: ticking a box, circling a suspect.
 notch_1..3.wav                  0.06 s        A slider passes another 10%.
 knock.wav                       1.94 s        Knocking on the door of the closed court.
+sit_1..2.wav                    0.62-0.65 s   A player lands on the platform; also the envelope.
+plate_1..2.wav                  0.26 s        The nameplate goes on, or falls off.
+lamp.wav                        0.54 s        The READY sign flickers on.
+steps_1..2.wav                  0.87 s        Somebody leaves their seat or walks into the hall.
+door_open.wav                   1.62 s        The door to the hall.
+door_close.wav                  1.58 s
+seal.wav                        0.80 s        The wax seal cracks.
+reveal.wav                      4.15 s        Your role: starts with the hit of the stamp, then rings.
 murmur_loop.wav                 18.0 s        Courtroom murmur, 22050 Hz. Must loop without a gap;
                                               the game loops the whole file.
-The impact has to be at the very start of stamp and gavel: no silence before it.
+The impact has to be at the very start of stamp, gavel, seal and reveal: no silence
+before it.
 The number of variations is "takes" in MenuFeel.gd.

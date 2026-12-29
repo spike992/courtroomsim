@@ -1,16 +1,17 @@
 class_name DeskScreen
 extends Control
 ## Base of every screen that takes place on the judge's bench: main menu, Play,
-## Character, How to Play, Settings. Courtroom and bench are the same picture in
-## all of them; only the things on the desk slide out and in, so the camera
-## seems to never leave the desk.
+## Character, How to Play, Settings, lobby, role reveal. Courtroom and bench are
+## the same picture in all of them; only the things on the desk slide out and in,
+## so the camera seems to never leave the desk.
 ##
 ## A screen inherits scenes/DeskScreen.tscn, extends this script, registers what
 ## lies on its desk with put(), and leaves with leave_to(). The Back nameplate
 ## and Esc both call go_back().
 
 const BENCH_TOP := 160          # art px from the top of the stage
-const DESK := ["menu", "play", "character", "howto", "settings"]   # SceneRouter names
+const NAV_KEYS := ["ui_down", "ui_up", "ui_left", "ui_right", "ui_accept", "ui_focus_next", "ui_focus_prev"]
+const DESK := ["menu", "play", "character", "howto", "settings", "lobby", "role_reveal"]   # SceneRouter names
 
 static var _last := ""          # the desk screen that has just made way for this one
 
@@ -107,7 +108,7 @@ func leave_to(scene: String) -> void:
 	if _moving:
 		_moving.kill()
 	var movers := _movers(scene)
-	if scene == "menu":
+	if scene in ["menu", "role_reveal"]:         # they have no Back plate
 		movers.append({"node": back, "off": Vector2(0, 40), "home": back.position, "stays": []})
 	_moving = create_tween().set_parallel()
 	for t in movers:
@@ -152,18 +153,18 @@ func _input(event: InputEvent) -> void:
 			Desk.play("press")
 			back.knock(MenuFeel.HIT_KNOCK)
 			go_back()
-	elif leaving and (event is InputEventKey or event is InputEventMouseButton):
-		get_viewport().set_input_as_handled()
-
-# arrows and Enter work by themselves once something has the focus
-func _unhandled_input(event: InputEvent) -> void:
-	if leaving or get_viewport().gui_get_focus_owner() != null:
-		return
-	for a in ["ui_down", "ui_up", "ui_left", "ui_right", "ui_accept", "ui_focus_next", "ui_focus_prev"]:
-		if event.is_action_pressed(a):
+	elif leaving:
+		if event is InputEventKey or event is InputEventMouseButton:
 			get_viewport().set_input_as_handled()
-			first_item().grab_focus()
-			return
+	elif wakes_keyboard(event):
+		get_viewport().set_input_as_handled()
+		first_item().grab_focus()
+
+## True for the first arrow, Tab or Enter while nothing has the focus. From then
+## on those keys work by themselves. This has to happen in _input: a moment later
+## Godot would pick any item it likes.
+func wakes_keyboard(event: InputEvent) -> bool:
+	return get_viewport().gui_get_focus_owner() == null and NAV_KEYS.any(func(a): return event.is_action_pressed(a))
 
 ## Arrow keys and Tab go through `items` from top to bottom and around.
 static func chain(items: Array) -> void:

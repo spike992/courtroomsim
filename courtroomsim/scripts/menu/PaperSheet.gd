@@ -16,6 +16,8 @@ var fly := Vector2.ZERO:                  # away from its place, art px
 		fly = v
 		_place()
 
+var shadow_at := Vector2(4, 6)            # smaller for paper that hangs on something
+
 var _paper: ArtSprite
 var _ink: ArtSprite
 var _tw: Tween
@@ -30,7 +32,7 @@ func _ready() -> void:
 	_paper.art = art
 	size = _paper.frame_size() * MenuFeel.ART
 	var shadow := _paper.as_shadow()
-	shadow.at = Vector2(4, 6)
+	shadow.at = shadow_at
 	add_child(shadow)
 	add_child(_paper)
 	move_child(shadow, 0)
@@ -100,3 +102,16 @@ func wipe() -> void:
 	if is_instance_valid(_ink):
 		_ink.queue_free()
 	_ink = null
+
+## Turns a scroll bar into a strip of ink down the edge of the paper, moving by
+## whole rows of `row` art px.
+static func ink_bar(bar: VScrollBar, row: float) -> void:
+	bar.step = row * MenuFeel.ART
+	bar.custom_minimum_size.x = 5 * MenuFeel.ART
+	for s in [["scroll", Color8(207, 194, 163)], ["scroll_focus", Color8(207, 194, 163)], ["grabber", Color8(122, 88, 58)],
+			["grabber_highlight", Color8(158, 43, 47)], ["grabber_pressed", Color8(110, 28, 34)]]:
+		var box := StyleBoxFlat.new()
+		box.bg_color = s[1]
+		box.content_margin_left = 2.5 * MenuFeel.ART
+		box.content_margin_right = 2.5 * MenuFeel.ART
+		bar.add_theme_stylebox_override(s[0], box)

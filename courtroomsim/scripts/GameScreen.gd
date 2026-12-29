@@ -225,11 +225,12 @@ func _set_phase(phase: String) -> void:
 			if not is_judge:
 				_append_log("", "COURT", "Waiting for the judge to deliver a verdict...")
 
-	# feel: the case intro plays once when the round starts (over the briefing);
-	# every later phase gets a banner
+	# feel: the case intro plays once when the round starts (over the briefing),
+	# unless the role reveal has just said all of that; every later phase gets a banner
 	if (phase == "BRIEFING" or phase == "OPENING") and not _intro_played:
 		_intro_played = true
-		_play_intro()
+		if not GameState.role_revealed:
+			_play_intro()
 	elif phase != "BRIEFING":
 		_show_banner(PHASE_TITLE.get(phase, phase.replace("_", " ")))
 
@@ -900,7 +901,9 @@ func _run_briefing_countdown() -> void:
 	_briefing_token += 1
 	var token := _briefing_token
 	var is_judge := GameState.role == "JUDGE"
-	var left := BRIEFING_MIN
+	# the server has been counting since the phase began, during the role reveal too
+	var gone := (Time.get_ticks_msec() - GameState.phase_since) / 1000.0
+	var left := clampi(ceili(BRIEFING_MIN - gone), 0, BRIEFING_MIN)
 	while left > 0:
 		if token != _briefing_token or GameState.current_phase != "BRIEFING":
 			return

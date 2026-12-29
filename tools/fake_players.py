@@ -1,12 +1,20 @@
-"""Two scripted bots (Prosecutor + Defendant) for a solo test match.
+"""Two scripted bots for a solo test match.
 
-You play the Judge in the real client: create a room, take the Judge seat,
-pick the case, ready up. The bots find your room, sit down, ready up, and
-then play along as you press Next through the phases.
+By default you play the Judge in the real client: create a room, take the Judge
+seat, pick the case, ready up. The bots find your room, sit down as Prosecutor
+and Defendant, ready up, and then play along as you press Next.
 
     python tools/fake_players.py                       # local server
     python tools/fake_players.py --url wss://.../ws    # another server
     python tools/fake_players.py --speed 2             # twice as fast
+    python tools/fake_players.py --me DEFENDANT        # you take another seat, a bot judges
+    python tools/fake_players.py --host                # a bot opens the room "Bot Court" and starts;
+                                                       # you join it from the public docket
+    python tools/fake_players.py --host --rematch      # ...and asks for a rematch after the verdict
+    python tools/fake_players.py --host --rematch --rotate   # ...with new roles
+    python tools/fake_players.py --room ID             # join this room, not the first open one
+    python tools/fake_players.py --restless            # one bot keeps leaving the lobby and coming back
+    python tools/fake_players.py --leave 2             # one bot hangs up 2 s after the trial starts
 
 Lines are written for The Meridian Gallery Theft; on other cases the bots
 still play, they just pick witnesses in pool order with generic lines.
@@ -14,6 +22,7 @@ still play, they just pick witnesses in pool order with generic lines.
 import argparse
 import asyncio
 import json
+import random
 
 import aiohttp
 
@@ -28,9 +37,13 @@ except ImportError:
 
 MERIDIAN = "THEFT_002_MERIDIAN"
 
+BRIEFING = 20.5      # the server wants everyone to read for 20 seconds, whatever --speed says
+
 SCRIPT = {
+    "JUDGE": {"name": "Judge Bot", "look": 0},
     "PROSECUTOR": {
         "name": "Prosecutor Bot",
+        "look": 2,
         "opening": [
             "Your Honor, at 20:35 Elena R. walks out claiming a migraine. Six minutes later her credentials switch the alarm off. "
             "She knew the building, she knew the system, and she was drowning in debt. The log doesn't get headaches."
@@ -49,6 +62,7 @@ SCRIPT = {
     },
     "DEFENDANT": {
         "name": "Defense Bot",
+        "look": 1,
         "opening": [
             "I left sick, I got in a cab, and I was across town while that painting walked out the back door. "
             "My card has been on a desk where anyone could copy it. I never got the new code. Victor did."
@@ -67,9 +81,19 @@ SCRIPT = {
 
 
 class Bot:
-    def __init__(self, role, url, pace, room_box):
+    def __init__(self, role, url, pace, room_box, opens=False, rematch=False, rotate=False, restless=False, leave=None):
         self.role, self.url, self.pace, self.room_box = role, url, pace, room_box
+        self.opens, self.rematch, self.rotate, self.restless, self.leave = opens, rematch, rotate, restless, leave
         self.s = SCRIPT[role]
+        self.name = self.s["name"]
+        self.me = {"username": self.name, "appearance": {"preset": self.s["look"]}}
+        self.id = ""
+        self.players = []
+        self.is_host = False
+        self.in_lobby = False
+        self.starting = False
+        self.step = 0           # judge: counts the turns, so a late Next can't skip one
+        self.answers = 0
         self.case_id = ""
         self.pool = []
         self.hand = []          # evidence cards dealt to this bot
@@ -83,7 +107,8 @@ class Bot:
         print(f"[{self.role[:3]}]", *a, flush=True)
 
     async def send(self, t, p=None):
-        await self.ws.send_str(json.dumps({"type": t, "payload": p or {}}))
+        if not self.ws.closed:       # a bot that hung up has nothing more to say
+            await self.ws.send_str(json.dumps({"type": t, "payload": p or {}}))
 
     async def wait(self, seconds):
         await asyncio.sleep(seconds / self.pace)
@@ -105,17 +130,92 @@ class Bot:
                     await self.on(data.get("type"), data.get("payload") or {})
 
     async def find_room(self):
+        if self.opens:
+            await self.send("CREATE_ROOM", {**self.me, "name": "Bot Court", "password": "", "is_public": True})
+            return
         while True:
             if self.room_box.get("id"):
-                await self.send("JOIN_ROOM", {"room_id": self.room_box["id"], "username": self.s["name"]})
+                await self.send("JOIN_ROOM", {**self.me, "room_id": self.room_box["id"]})
                 return
             await self.send("LIST_ROOMS")
             await asyncio.sleep(1)
 
     async def sit_down(self):
-        await self.send("SELECT_ROLE", {"role": self.role})
-        await asyncio.sleep(0.3)
+        await asyncio.sleep(random.uniform(0.6, 1.2))
+        mine = next((p for p in self.players if p["id"] == self.id), {})
+        if not mine.get("role"):                     # a rematch keeps (or rotates) the seats
+            taken = {p["role"] for p in self.players if p.get("role")}
+            free = [self.role] + [r for r in SCRIPT if r != self.role]
+            await self.send("SELECT_ROLE", {"role": next(r for r in free if r not in taken)})
+        await asyncio.sleep(random.uniform(0.6, 1.2))
         await self.send("SET_READY", {"ready": True})
+
+    # --- a bot that hosts ---
+
+    async def start_trial(self):
+        await self.wait(3)
+        if self.in_lobby and len(self.players) == 3 and all(p["ready"] and p["role"] for p in self.players):
+            self.log("starts the trial")
+            await self.send("START_GAME")
+        self.starting = False
+
+    async def ask_rematch(self):
+        await self.wait(12)
+        self.log("asks for a rematch")
+        await self.send("REMATCH", {"rotate_roles": self.rotate})
+
+    # --- bots that don't stay ---
+
+    async def wander(self):
+        while True:
+            await asyncio.sleep(random.uniform(1.0, 7.0))
+            if not self.in_lobby:
+                return
+            self.log("leaves the lobby")
+            await self.send("LEAVE_ROOM")
+            self.in_lobby = False
+            await asyncio.sleep(random.uniform(0.5, 4.0))
+            await self.send("JOIN_ROOM", {**self.me, "room_id": self.room_box["id"]})
+            return                                   # ROOM_JOINED starts the next round
+
+    async def hang_up(self):
+        await asyncio.sleep(self.leave)
+        self.log("hangs up")
+        await self.ws.close()
+
+    # --- a bot that judges ---
+
+    async def next_turn(self, seconds):
+        """Press Next in a while, unless the trial has moved on by then."""
+        self.step += 1
+        step = self.step
+        await self.wait(seconds)
+        if step == self.step:
+            await self.send("ADVANCE_PHASE")
+
+    async def judge(self, t, p):
+        if t == "PHASE_CHANGE":
+            phase = p.get("phase")
+            if phase == "BRIEFING":
+                await asyncio.sleep(BRIEFING)
+                await self.send("ADVANCE_PHASE")
+            elif phase == "DEBATE":
+                await self.next_turn(45)
+            elif phase == "VERDICT":
+                await self.wait(5)
+                await self.send("SUBMIT_VERDICT", {"verdict": random.choice(["GUILTY", "NOT_GUILTY"]),
+                                                   "explanation": "The bot has spoken."})
+        elif t == "ALL_OPENINGS_SUBMITTED":
+            await self.next_turn(4)
+        elif t in ("EVIDENCE_TURN", "WITNESS_TURN"):
+            self.answers = 0
+            await self.next_turn(90)                 # nobody is doing anything: go on
+        elif t == "EVIDENCE_CLOSED":
+            await self.next_turn(3)
+        elif t == "WITNESS_RESPONSE":
+            self.answers += 1
+            if self.answers >= 2:
+                await self.next_turn(5)
 
     async def on(self, t, p):
         if t == "ROOM_LIST" and not self.room_box.get("id"):
@@ -123,13 +223,34 @@ class Bot:
             if open_rooms:
                 self.room_box["id"] = open_rooms[0]["room_id"]
                 self.log(f"joining room '{open_rooms[0]['name']}' hosted by {open_rooms[0]['host']}")
+        elif t == "CONNECT_OK":
+            self.id = p.get("client_id", "")
         elif t == "ROOM_JOINED":
+            self.in_lobby = True
+            if self.opens:
+                self.room_box["id"] = p.get("room_id")
+                self.log(f"opened 'Bot Court', ID {p.get('room_id')}")
             self.later(self.sit_down())
+            if self.restless:
+                self.later(self.wander())
         elif t == "PLAYER_LIST_UPDATE":
+            self.players = p.get("players", [])
+            self.in_lobby = p.get("room_status") == "LOBBY"
+            self.is_host = p.get("host_id") == self.id
             # back in the lobby after a rematch: sit down and ready up again
-            if self.case_id and p.get("room_status") == "LOBBY":
+            if self.case_id and self.in_lobby:
                 self.case_id = ""
                 self.later(self.sit_down())
+            if self.is_host and self.in_lobby and not self.starting and len(self.players) == 3 \
+                    and all(q["ready"] and q["role"] for q in self.players):
+                self.starting = True
+                self.later(self.start_trial())
+        elif t == "ROLE_ASSIGN":
+            self.role = p.get("role", self.role)     # may have changed with a rematch
+            self.s = SCRIPT[self.role]
+            self.in_lobby = False
+            if self.leave is not None:
+                self.later(self.hang_up())
         elif t == "CASE_ASSIGNED":
             case = p.get("case", p)
             self.case_id = case.get("case_id", "")
@@ -157,8 +278,13 @@ class Bot:
             self.log(f"{p.get('witness_name')}: {p.get('response_text')}")
         elif t == "ERROR":
             self.log("ERROR", p.get("reason"))
-        elif t == "GAME_RESULT" and self.role == "PROSECUTOR":
-            self.log(f"verdict: {p.get('verdict')} (truth: {p.get('truth')}, judge correct: {p.get('judge_correct')})")
+        elif t == "GAME_RESULT":
+            if self.role == "PROSECUTOR":
+                self.log(f"verdict: {p.get('verdict')} (truth: {p.get('truth')}, judge correct: {p.get('judge_correct')})")
+            if self.rematch and self.is_host:
+                self.later(self.ask_rematch())
+        if self.role == "JUDGE" and self.case_id:
+            self.later(self.judge(t, p))
 
     def lines(self, key):
         if self.case_id == MERIDIAN:
@@ -166,6 +292,8 @@ class Bot:
         return [f"[{self.role.title()} {key}] (generic bot line)"]
 
     async def play_phase(self, phase):
+        if self.role == "JUDGE":
+            return
         # the prosecution speaks first, the defense a few seconds later
         lag = 0 if self.role == "PROSECUTOR" else 6
         if phase == "OPENING":
@@ -225,10 +353,23 @@ async def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--url", default="ws://127.0.0.1:8000/ws")
     ap.add_argument("--speed", type=float, default=1.0, help="higher = bots act faster")
+    ap.add_argument("--me", default="JUDGE", type=str.upper, choices=["JUDGE", "PROSECUTOR", "DEFENDANT"], help="the seat left for you")
+    ap.add_argument("--room", metavar="ID", help="join this room instead of the first open one")
+    ap.add_argument("--host", action="store_true", help="a bot opens the room and starts the trial")
+    ap.add_argument("--rematch", action="store_true", help="the hosting bot asks for a rematch after every verdict")
+    ap.add_argument("--rotate", action="store_true", help="...with rotated roles")
+    ap.add_argument("--restless", action="store_true", help="one bot keeps leaving the lobby and coming back")
+    ap.add_argument("--leave", type=float, metavar="SECONDS", help="one bot hangs up this long after the trial starts")
     a = ap.parse_args()
-    room_box = {}
-    print(f"Bots connecting to {a.url}. Create a room in the game and take the Judge seat.", flush=True)
-    await asyncio.gather(*(Bot(r, a.url, a.speed, room_box).run() for r in ("PROSECUTOR", "DEFENDANT")))
+    room_box = {"id": a.room} if a.room else {}
+    first, second = [r for r in ("PROSECUTOR", "DEFENDANT", "JUDGE") if r != a.me]
+    if a.host:
+        print(f"Bots connecting to {a.url}. Join 'Bot Court' from the public docket and take the {a.me.title()} seat.", flush=True)
+    else:
+        print(f"Bots connecting to {a.url}. Create a room in the game and take the {a.me.title()} seat.", flush=True)
+    await asyncio.gather(
+        Bot(first, a.url, a.speed, room_box, opens=a.host, rematch=a.rematch, rotate=a.rotate).run(),
+        Bot(second, a.url, a.speed, room_box, restless=a.restless, leave=a.leave).run())
 
 
 if __name__ == "__main__":
