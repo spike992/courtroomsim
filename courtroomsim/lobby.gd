@@ -2,17 +2,17 @@ extends Control
 ## Lobby: seat cards (Judge / Prosecutor / Defendant), per-player ready,
 ## host-gated start, host-only settings, clean leave.
 
-@onready var title: Label        = $Margin/VBox/TitleLabel
-@onready var status_label: Label = $Margin/VBox/StatusLabel
-@onready var room_id_value: Label = $Margin/VBox/RoomBar/RoomIdValue
-@onready var copy_btn: Button    = $Margin/VBox/RoomBar/CopyBtn
-@onready var invite_btn: Button  = $Margin/VBox/RoomBar/InviteBtn
-@onready var ready_btn: CheckButton = $Margin/VBox/ReadyBtn
-@onready var voice_toggle: CheckButton = $Margin/VBox/SettingsPanel/VoiceToggle
-@onready var case_picker: OptionButton = $Margin/VBox/SettingsPanel/CaseRow/CasePicker
-@onready var start_btn: Button   = $Margin/VBox/StartBtn
-@onready var leave_btn: Button   = $Margin/VBox/LeaveBtn
-@onready var character_btn: Button = $Margin/VBox/CharacterBtn
+@onready var title: Label        = $Scroll/Margin/VBox/TitleLabel
+@onready var status_label: Label = $Scroll/Margin/VBox/StatusLabel
+@onready var room_id_value: Label = $Scroll/Margin/VBox/RoomBar/RoomIdValue
+@onready var copy_btn: Button    = $Scroll/Margin/VBox/RoomBar/CopyBtn
+@onready var invite_btn: Button  = $Scroll/Margin/VBox/RoomBar/InviteBtn
+@onready var ready_btn: CheckButton = $Scroll/Margin/VBox/ReadyBtn
+@onready var voice_toggle: CheckButton = $Scroll/Margin/VBox/SettingsPanel/VoiceToggle
+@onready var case_picker: OptionButton = $Scroll/Margin/VBox/SettingsPanel/CaseRow/CasePicker
+@onready var start_btn: Button   = $Scroll/Margin/VBox/StartBtn
+@onready var leave_btn: Button   = $Scroll/Margin/VBox/LeaveBtn
+@onready var character_btn: Button = $Scroll/Margin/VBox/CharacterBtn
 
 const ROLES := ["JUDGE", "PROSECUTOR", "DEFENDANT"]
 const SEAT_NODE := {"JUDGE": "JudgeSeat", "PROSECUTOR": "ProsecutorSeat", "DEFENDANT": "DefendantSeat"}
@@ -20,7 +20,7 @@ var _seats := {}   # role -> {occupant: Label, ready: Label, btn: Button}
 
 func _ready() -> void:
 	for role in ROLES:
-		var base := $Margin/VBox/Seats.get_node(SEAT_NODE[role]).get_node("VBox")
+		var base := $Scroll/Margin/VBox/Seats.get_node(SEAT_NODE[role]).get_node("VBox")
 		_seats[role] = {
 			"portrait": base.get_node("Portrait"),
 			"occupant": base.get_node("Occupant"),

@@ -1,0 +1,9 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/menu/CaseFile.gd" id="1"]
+
+[node name="CaseFile" type="TextureButton"]
+script = ExtResource("1")
+art = "file_character"
+grip = Rect2(0, 29, 172, 30)
+title = "Case file"

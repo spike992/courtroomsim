@@ -1,6 +1,12 @@
-[gd_scene load_steps=2 format=3 uid="uid://b8menu000court1"]
+[gd_scene load_steps=8 format=3 uid="uid://b8menu000court1"]
 
 [ext_resource type="Script" path="res://scripts/MainMenu.gd" id="1_menu"]
+[ext_resource type="Script" path="res://scripts/menu/Courtroom.gd" id="2_room"]
+[ext_resource type="Script" path="res://scripts/menu/ArtSprite.gd" id="3_art"]
+[ext_resource type="Script" path="res://scripts/menu/Plaque.gd" id="4_plaque"]
+[ext_resource type="Script" path="res://scripts/menu/IdCard.gd" id="5_card"]
+[ext_resource type="Script" path="res://scripts/menu/Gavel.gd" id="6_gavel"]
+[ext_resource type="PackedScene" path="res://scenes/CaseFile.tscn" id="7_file"]
 
 [node name="MainMenu" type="Control"]
 layout_mode = 3
@@ -9,76 +15,83 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 script = ExtResource("1_menu")
 
-[node name="BG" type="ColorRect" parent="."]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-color = Color(0.05, 0.05, 0.08, 1)
+[node name="Courtroom" type="Node2D" parent="."]
+script = ExtResource("2_room")
 
-[node name="Center" type="CenterContainer" parent="."]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
+[node name="Bench" type="Sprite2D" parent="."]
+texture_repeat = 2
+region_enabled = true
+script = ExtResource("3_art")
+art = "bench"
 
-[node name="VBox" type="VBoxContainer" parent="Center"]
-custom_minimum_size = Vector2(300, 0)
-layout_mode = 2
-theme_override_constants/separation = 12
+[node name="UnderBench" type="ColorRect" parent="."]
+layout_mode = 0
+mouse_filter = 2
+color = Color(0.109804, 0.0666667, 0.0509804, 1)
 
-[node name="Title" type="Label" parent="Center/VBox"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 40
-text = "PLEAD THE FIB"
-horizontal_alignment = 1
+[node name="Stage" type="Control" parent="."]
+layout_mode = 0
+offset_right = 1152.0
+offset_bottom = 648.0
+mouse_filter = 2
 
-[node name="NameRow" type="HBoxContainer" parent="Center/VBox"]
-layout_mode = 2
-theme_override_constants/separation = 8
-alignment = 1
+[node name="Plaque" type="Node2D" parent="Stage"]
+script = ExtResource("4_plaque")
 
-[node name="Portrait" type="TextureRect" parent="Center/VBox/NameRow"]
-texture_filter = 1
-custom_minimum_size = Vector2(32, 48)
-layout_mode = 2
-expand_mode = 1
-stretch_mode = 5
+[node name="Stand" type="Sprite2D" parent="Stage"]
+script = ExtResource("3_art")
+art = "file_stand"
+at = Vector2(4, 2)
 
-[node name="NameLabel" type="Label" parent="Center/VBox/NameRow"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.7, 0.7, 0.8, 1)
-text = "Playing as:  —"
+[node name="IdCard" type="TextureButton" parent="Stage"]
+layout_mode = 0
+script = ExtResource("5_card")
+art = "id_card"
+at = Vector2(180, 124)
+slide = Vector2(0, -5)
 
-[node name="ChangeBtn" type="Button" parent="Center/VBox/NameRow"]
-layout_mode = 2
-text = "Change"
+[node name="Gavel" type="Node2D" parent="Stage"]
+script = ExtResource("6_gavel")
 
-[node name="Spacer" type="Control" parent="Center/VBox"]
-custom_minimum_size = Vector2(0, 8)
-layout_mode = 2
+[node name="Files" type="Control" parent="Stage"]
+layout_mode = 0
+mouse_filter = 2
 
-[node name="PlayBtn" type="Button" parent="Center/VBox"]
-custom_minimum_size = Vector2(0, 44)
-layout_mode = 2
-text = "Play"
+[node name="Quit" parent="Stage/Files" instance=ExtResource("7_file")]
+art = "file_quit"
+at = Vector2(8, 122)
+title = "Quit"
+ink = "ink_quit"
+ink_at = Vector2(80, 27)
+crossed = true
 
-[node name="CharacterBtn" type="Button" parent="Center/VBox"]
-custom_minimum_size = Vector2(0, 44)
-layout_mode = 2
-text = "Character"
+[node name="Settings" parent="Stage/Files" instance=ExtResource("7_file")]
+art = "file_settings"
+at = Vector2(11, 92)
+title = "Settings"
+ink = "ink_settings"
+ink_at = Vector2(101, 31)
 
-[node name="HowToBtn" type="Button" parent="Center/VBox"]
-custom_minimum_size = Vector2(0, 44)
-layout_mode = 2
-text = "How to Play"
+[node name="HowTo" parent="Stage/Files" instance=ExtResource("7_file")]
+art = "file_howto"
+at = Vector2(6, 62)
+title = "How to Play"
+ink = "ink_howto"
+ink_at = Vector2(111, 31)
 
-[node name="SettingsBtn" type="Button" parent="Center/VBox"]
-custom_minimum_size = Vector2(0, 44)
-layout_mode = 2
-text = "Settings"
+[node name="Character" parent="Stage/Files" instance=ExtResource("7_file")]
+art = "file_character"
+at = Vector2(10, 32)
+title = "Character"
+ink = "ink_character"
+ink_at = Vector2(101, 31)
 
-[node name="QuitBtn" type="Button" parent="Center/VBox"]
-custom_minimum_size = Vector2(0, 44)
-layout_mode = 2
-text = "Quit"
+[node name="Play" parent="Stage/Files" instance=ExtResource("7_file")]
+art = "file_play"
+frames = 4
+at = Vector2(7, 3)
+grip = Rect2(0, 0, 172, 59)
+title = "PLAY"
+title_size = 90
+title_at = Vector2(22, 4)
+note = "Bring an alibi."

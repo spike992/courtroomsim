@@ -21,6 +21,12 @@ var _layer: CanvasLayer
 var _fade: ColorRect
 var _busy := false
 var _pending := ""   # a goto requested while a transition is running (latest wins)
+var _leaving := false   # fading out of the current scene right now
+
+## True while the current scene is already on its way out (e.g. a Steam invite
+## is taking the player to the Play screen), so it shouldn't ask to go elsewhere.
+func is_leaving() -> bool:
+	return _leaving
 
 func _ready() -> void:
 	# a top-most black overlay we tween the alpha of
@@ -49,6 +55,7 @@ func goto(scene: String, fade := 0.25) -> void:
 		return
 
 	_busy = true
+	_leaving = true
 	_fade.mouse_filter = Control.MOUSE_FILTER_STOP
 
 	var tw := create_tween()
@@ -61,6 +68,7 @@ func goto(scene: String, fade := 0.25) -> void:
 		_pending = ""
 
 	get_tree().change_scene_to_file(path)
+	_leaving = false
 	await get_tree().process_frame  # let the new scene build before fading in
 
 	var tw2 := create_tween()

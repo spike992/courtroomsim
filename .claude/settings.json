@@ -22,7 +22,8 @@
       "Bash(python \"C:/Users/gaspe/AppData/Local/Temp/claude/c--Users-gaspe-Desktop-courtroomsim-courtroomsim/d7ef50b1-af09-4e02-9104-f1c5b5dcec93/scratchpad/ready_test.py\")",
       "Bash(python \"C:/Users/gaspe/AppData/Local/Temp/claude/c--Users-gaspe-Desktop-courtroomsim-courtroomsim/d7ef50b1-af09-4e02-9104-f1c5b5dcec93/scratchpad/rematch_test.py\")",
       "WebFetch(domain:godotsteam.com)",
-      "Skill(update-config)"
+      "Skill(update-config)",
+      "Read(//c/Users/gaspe/AppData/Local/Temp/fib/**)"
     ]
   }
 }
