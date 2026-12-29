@@ -23,7 +23,8 @@
       "Bash(python \"C:/Users/gaspe/AppData/Local/Temp/claude/c--Users-gaspe-Desktop-courtroomsim-courtroomsim/d7ef50b1-af09-4e02-9104-f1c5b5dcec93/scratchpad/rematch_test.py\")",
       "WebFetch(domain:godotsteam.com)",
       "Skill(update-config)",
-      "Read(//c/Users/gaspe/AppData/Local/Temp/fib/**)"
+      "Read(//c/Users/gaspe/AppData/Local/Temp/fib/**)",
+      "PowerShell(Get-NetTCPConnection -LocalPort 8000 -State Listen -ErrorAction SilentlyContinue | ForEach-Object { Get-CimInstance Win32_Process -Filter \"ProcessId=$\\($_.OwningProcess\\)\" | Select-Object ProcessId, ParentProcessId, CreationDate, CommandLine } | Format-List)"
     ]
   }
 }

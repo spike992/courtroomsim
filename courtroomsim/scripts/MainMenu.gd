@@ -1,14 +1,10 @@
-extends Control
+extends DeskScreen
 ## Main menu: a judge's bench where every option is a case file. Entry point
 ## after boot/connect. Feel (timings, distances, volumes): menu/MenuFeel.gd.
-## Reusable parts: Desk (sounds, shake, cursor), CaseFile, DeskItem.
+## Reusable parts: DeskScreen (bench, courtroom, moving to the next screen),
+## Desk (sounds, shake, cursor), CaseFile, DeskItem.
 
-const BENCH_TOP := 160          # art px from the top of the stage
-
-@onready var courtroom: Courtroom = $Courtroom
-@onready var bench: ArtSprite = $Bench
-@onready var under_bench: ColorRect = $UnderBench
-@onready var stage: Control = $Stage
+@onready var stand: Stand = $Stage/Stand
 @onready var plaque: Plaque = $Stage/Plaque
 @onready var card: IdCard = $Stage/IdCard
 @onready var gavel: Gavel = $Stage/Gavel
@@ -28,11 +24,13 @@ var _idle_left := 0.0
 var _last_idle := -1
 
 func _ready() -> void:
-	var stand: ArtSprite = $Stage/Stand
-	var stand_shadow := stand.as_shadow()
-	stand_shadow.at = stand.at + Vector2(4, 6)
-	stage.add_child(stand_shadow)
-	stage.move_child(stand_shadow, stand.get_index())
+	super()
+	put(stand, Vector2(-190, 0), ["play"])
+	put(card, Vector2(0, 100), ["play"])
+	for f in files:
+		put(f, Vector2(-190, 0))
+	put(plaque, Vector2(0, -130))
+	put(gavel, Vector2(0, 110))
 
 	play_file.pressed.connect(_play)
 	character_file.pressed.connect(func():
@@ -46,25 +44,16 @@ func _ready() -> void:
 	play_file.focus_exited.connect(func(): gavel.ready_up(false))
 	_link_focus()
 
-	resized.connect(_layout)
-	_layout()
 	Desk.murmur(1.0)
-	_enter()
+	if _seen:
+		_idle_left = MenuFeel.IDLE_MIN
+		arrive()
+	else:
+		_seen = true
+		_enter()
 
-# Everything sits on a 1152x648 stage, centred on the bottom edge. The
-# background, bench and chains continue past it on other screen shapes.
 func _layout() -> void:
-	var u := MenuFeel.ART
-	stage.position = Vector2(snappedf((size.x - stage.size.x) / 2.0, u), snappedf(size.y - stage.size.y, u))
-	var origin := stage.position / u
-	courtroom.fit(size / u, origin.x)
-	# the bench tile repeats to both sides; starts left of the screen, in step with the stage
-	var w := bench.texture.get_width()
-	var left := origin.x - ceilf(origin.x / w + 1.0) * w
-	bench.region_rect = Rect2(0, 0, ceilf(size.x / u) - left + w, bench.texture.get_height())
-	bench.at = Vector2(left, origin.y + BENCH_TOP)
-	under_bench.position = Vector2(-20, size.y - u)
-	under_bench.size = Vector2(size.x + 40, 40)
+	super()
 	if _form:
 		_form.fit(stage.position)
 
@@ -84,7 +73,7 @@ func _link_focus() -> void:
 	card.focus_next = card.get_path_to(play_file)
 	card.focus_previous = card.get_path_to(quit_file)
 
-func _set_active(on: bool) -> void:
+func set_items_active(on: bool) -> void:
 	for f in files:
 		f.active = on
 	card.active = on
@@ -93,26 +82,19 @@ func _set_active(on: bool) -> void:
 # entrance
 # --------------------------------------------------
 
+# the first time, everything is dealt onto the bench
 func _enter() -> void:
 	_intro = create_tween().set_parallel()
-	if _seen:
-		plaque.settle(8.0)
-		for i in files.size():
-			_fly_in(files[i], Vector2(-10 - 3 * i, 0), 0.0, MenuFeel.INTRO_SHORT)
-		_fly_in(card, Vector2(0, 8), 0.0, MenuFeel.INTRO_SHORT)
-		Desk.play("deal")
-	else:
-		_seen = true
-		plaque.drop()
-		for i in files.size():          # dealt from the bottom of the pile up
-			var f := files[files.size() - 1 - i]
-			var at := MenuFeel.INTRO_DEAL_START + i * MenuFeel.INTRO_DEAL_GAP
-			_fly_in(f, Vector2(150, 230.0 - f.at.y), at, MenuFeel.INTRO_DEAL_TIME)
-			_intro.tween_callback(Desk.play.bind("deal")).set_delay(at + MenuFeel.INTRO_DEAL_TIME * 0.75)
-		_fly_in(card, Vector2(30, 100), MenuFeel.INTRO_CARD_AT, MenuFeel.INTRO_DEAL_TIME)
-		gavel.sink(110)
-		_intro.tween_method(gavel.sink, 110.0, 0.0, MenuFeel.INTRO_DEAL_TIME) \
-			.set_delay(MenuFeel.INTRO_CARD_AT).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	plaque.drop()
+	for i in files.size():          # dealt from the bottom of the pile up
+		var f := files[files.size() - 1 - i]
+		var at := MenuFeel.INTRO_DEAL_START + i * MenuFeel.INTRO_DEAL_GAP
+		_fly_in(f, Vector2(150, 230.0 - f.at.y), at, MenuFeel.INTRO_DEAL_TIME)
+		_intro.tween_callback(Desk.play.bind("deal")).set_delay(at + MenuFeel.INTRO_DEAL_TIME * 0.75)
+	_fly_in(card, Vector2(30, 100), MenuFeel.INTRO_CARD_AT, MenuFeel.INTRO_DEAL_TIME)
+	gavel.sink(110)
+	_intro.tween_method(gavel.sink, 110.0, 0.0, MenuFeel.INTRO_DEAL_TIME) \
+		.set_delay(MenuFeel.INTRO_CARD_AT).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	_intro.finished.connect(_settle)
 
 func _fly_in(item: DeskItem, from: Vector2, delay: float, seconds: float) -> void:
@@ -133,7 +115,7 @@ func _settle() -> void:
 	card.fly = Vector2.ZERO
 	gavel.sink(0)
 	_idle_left = MenuFeel.IDLE_MIN
-	_set_active(true)
+	set_items_active(true)
 
 func _input(event: InputEvent) -> void:
 	if _intro and (event is InputEventMouseButton or event is InputEventKey or event is InputEventJoypadButton) \
@@ -172,7 +154,7 @@ func _choose(file: CaseFile) -> bool:
 		return false
 	_chosen = true
 	file.stay_out = true
-	_set_active(false)
+	set_items_active(false)
 	return true
 
 func _stamp(file: CaseFile, scene: String) -> void:
@@ -194,10 +176,7 @@ func _play() -> void:
 func _leave(scene: String) -> void:
 	var tw := create_tween()
 	tw.tween_interval(MenuFeel.LEAVE_AT)
-	tw.tween_callback(func():
-		# a Steam invite may already be taking the player somewhere else
-		if not SceneRouter.is_leaving():
-			SceneRouter.goto(scene))
+	tw.tween_callback(leave_to.bind(scene))
 
 func _quit() -> void:
 	if not _choose(quit_file):
@@ -218,13 +197,13 @@ func _open_form() -> void:
 	if _chosen or _form:
 		return
 	var by_keyboard := not card.is_hovered()
-	_set_active(false)
+	set_items_active(false)
 	_form = NameForm.new()
 	add_child(_form)
 	_form.fit(stage.position)
 	_form.closed.connect(func(new_name: String):
 		_form = null
-		_set_active(true)
+		set_items_active(true)
 		if by_keyboard:
 			card.grab_focus()
 		if new_name != "" and new_name != GameState.username:

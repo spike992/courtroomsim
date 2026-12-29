@@ -17,12 +17,12 @@ signal hit
 const INK := Color8(42, 26, 22)
 
 var _ink: ArtSprite
+var _note: Label
 
 func _ready() -> void:
 	super()
 	write(title, title_at, title_size, INK)
-	if note != "":
-		write(note, note_at, 30, INK)
+	_note = write(note, note_at, 30, INK)
 	if crossed:
 		set_meta("crossed_fingers", true)
 	if ink != "":
@@ -37,6 +37,10 @@ func _ready() -> void:
 		_ink.visible = false
 		paper.add_child(_ink)
 
+func set_note(text: String) -> void:
+	note = text
+	_note.text = text
+
 ## Idle: the paper corner lifts and falls back (needs a file with 4 frames).
 func curl() -> void:
 	if frames < 4 or is_out():
@@ -48,32 +52,8 @@ func curl() -> void:
 
 func slam() -> void:
 	var mark := _ink.frame_size() if _ink else Vector2(70, 28)
-	var tool := ArtSprite.new("stamp", 2)
-	# centre of the rubber on the centre of the mark
-	var spot := skin.position / MenuFeel.ART + ink_at + mark / 2.0 - Vector2(tool.frame_size().x / 2.0, tool.frame_size().y - 6)
-	var shade := tool.as_shadow()
-	shade.z_index = 5
-	tool.z_index = 6
-	add_child(shade)
-	add_child(tool)
-	var fall := func(h: float):               # h = height above the paper
-		tool.at = spot - Vector2(0, h)
-		shade.at = spot + Vector2(2 + h * 0.25, 2)
-	fall.call(MenuFeel.STAMP_HEIGHT)
-	var tw := create_tween()
-	tw.tween_method(fall, MenuFeel.STAMP_HEIGHT, 0.0, MenuFeel.IMPACT_AT).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	tw.tween_callback(func():
-		tool.frame = 1
+	Stamp.slam(self, skin.position / MenuFeel.ART + ink_at + mark / 2.0, func():
 		if _ink:
 			_ink.visible = true
 		knock(MenuFeel.HIT_KNOCK)
-		Desk.play("stamp")
-		Desk.shake(MenuFeel.STAMP_SHAKE)
-		DustPuff.spawn(self, spot + Vector2(tool.frame_size().x / 2.0, tool.frame_size().y - 1), 4)
 		hit.emit())
-	tw.tween_interval(MenuFeel.STAMP_HOLD)
-	tw.tween_callback(func(): tool.frame = 0)
-	tw.tween_method(fall, 2.0, MenuFeel.STAMP_EXIT, MenuFeel.STAMP_LIFT).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	tw.parallel().tween_property(shade, "modulate:a", 0.0, MenuFeel.STAMP_LIFT * 0.4)
-	tw.tween_callback(tool.queue_free)
-	tw.tween_callback(shade.queue_free)

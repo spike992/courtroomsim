@@ -1,47 +1,26 @@
 [gd_scene load_steps=8 format=3 uid="uid://b8menu000court1"]
 
-[ext_resource type="Script" path="res://scripts/MainMenu.gd" id="1_menu"]
-[ext_resource type="Script" path="res://scripts/menu/Courtroom.gd" id="2_room"]
-[ext_resource type="Script" path="res://scripts/menu/ArtSprite.gd" id="3_art"]
+[ext_resource type="PackedScene" path="res://scenes/DeskScreen.tscn" id="1_base"]
+[ext_resource type="Script" path="res://scripts/MainMenu.gd" id="2_menu"]
+[ext_resource type="Script" path="res://scripts/menu/Stand.gd" id="3_stand"]
 [ext_resource type="Script" path="res://scripts/menu/Plaque.gd" id="4_plaque"]
 [ext_resource type="Script" path="res://scripts/menu/IdCard.gd" id="5_card"]
 [ext_resource type="Script" path="res://scripts/menu/Gavel.gd" id="6_gavel"]
 [ext_resource type="PackedScene" path="res://scenes/CaseFile.tscn" id="7_file"]
 
-[node name="MainMenu" type="Control"]
-layout_mode = 3
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-script = ExtResource("1_menu")
+[node name="MainMenu" instance=ExtResource("1_base")]
+script = ExtResource("2_menu")
+screen = "menu"
 
-[node name="Courtroom" type="Node2D" parent="."]
-script = ExtResource("2_room")
-
-[node name="Bench" type="Sprite2D" parent="."]
-texture_repeat = 2
-region_enabled = true
-script = ExtResource("3_art")
-art = "bench"
-
-[node name="UnderBench" type="ColorRect" parent="."]
-layout_mode = 0
-mouse_filter = 2
-color = Color(0.109804, 0.0666667, 0.0509804, 1)
-
-[node name="Stage" type="Control" parent="."]
-layout_mode = 0
-offset_right = 1152.0
-offset_bottom = 648.0
-mouse_filter = 2
+[node name="Back" parent="Front" index="0"]
+visible = false
 
 [node name="Plaque" type="Node2D" parent="Stage"]
 script = ExtResource("4_plaque")
 
-[node name="Stand" type="Sprite2D" parent="Stage"]
-script = ExtResource("3_art")
-art = "file_stand"
-at = Vector2(4, 2)
+[node name="Stand" type="Node2D" parent="Stage"]
+position = Vector2(12, 6)
+script = ExtResource("3_stand")
 
 [node name="IdCard" type="TextureButton" parent="Stage"]
 layout_mode = 0

@@ -239,6 +239,51 @@ def plaque():
     return room(x, rng, 0.6, 0.12)
 
 
+def page(i):
+    """A handbook page: lifted, swung over, and flat again."""
+    rng = np.random.RandomState(1000 + i)
+    x = silence(0.30)
+    m = int((0.19, 0.21, 0.18)[i] * SR)
+    add(x, band(rng, m, 600, 3400) * swell(m, (0.55, 0.45, 0.6)[i], 1.5), 0, 0.55)
+    add(x, crackle(rng, m, 12 + 2 * i, 1800, 7500, 0.014) * swell(m, 0.6, 0.8), 0, 0.55)
+    m = int(0.08 * SR)
+    add(x, thump(m, 210, 120, 0.012), 0.175, 0.30)
+    add(x, band(rng, m, 600, 3000) * decay(m, 0.010), 0.175, 0.40)
+    return x
+
+
+def pen(i):
+    """A tick in a box: two quick strokes of a ballpoint."""
+    rng = np.random.RandomState(1100 + i)
+    x = silence(0.17)
+    for at, sec, lo in ((0.0, 0.040, 1500), (0.055, (0.075, 0.065)[i], 1900)):
+        m = int(sec * SR)
+        add(x, band(rng, m, lo, 6200) * swell(m, 0.3, 0.9), at, 0.6)
+        add(x, knock(rng, m, [(520, 0.5, 0.008), (1350, 0.3, 0.004)]), at, 0.45)
+    return x
+
+
+def notch(i):
+    """The brass weight clicks over a notch of the beam."""
+    rng = np.random.RandomState(1200 + i)
+    k = (1.0, 1.06, 0.95)[i]
+    n = int(0.06 * SR)
+    x = knock(rng, n, [(690, 0.7, 0.009), (1730, 0.5, 0.010), (2890, 0.35, 0.007), (4300, 0.15, 0.004)], k)
+    x += band(rng, n, 1500, 6000) * decay(n, 0.002, 0.0002) * 0.5
+    return x
+
+
+def door():
+    """Three knocks on the door of a closed courthouse."""
+    rng = np.random.RandomState(1300)
+    x = silence(0.75)
+    for at, g, k in ((0.0, 0.8, 1.0), (0.17, 0.7, 1.03), (0.34, 1.0, 0.98)):
+        m = int(0.25 * SR)
+        y = thump(m, 170 * k, 92 * k, 0.040, 0.012) + knock(rng, m, WOOD, k * 0.8) * 0.6
+        add(x, y + band(rng, m, 400, 2200) * decay(m, 0.007, 0.0003) * 0.5, at, g)
+    return room(np.tanh(x * 1.3), rng, 0.8, 0.14)
+
+
 VOWELS = [(300, 870), (400, 1700), (530, 1850), (640, 1190), (570, 840), (440, 1020), (490, 1350), (690, 1660)]
 
 
@@ -302,8 +347,13 @@ if __name__ == "__main__":
         save(f"type_{i + 1}", typing(i), -12)
     for i in range(3):
         save(f"deal_{i + 1}", deal(i), -8)
+        save(f"page_{i + 1}", page(i), -9)
+        save(f"notch_{i + 1}", notch(i), -14)
+    for i in range(2):
+        save(f"pen_{i + 1}", pen(i), -12)
     save("gavel", gavel(), -1)
     save("form_open", form(True), -9)
     save("form_close", form(False), -10)
+    save("knock", door(), -5)
     save("plaque_drop", plaque(), -6)
     save("murmur_loop", murmur(), -9, 22050, loop=True)

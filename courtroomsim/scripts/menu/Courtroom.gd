@@ -2,7 +2,8 @@ class_name Courtroom
 extends Node2D
 ## The dark courtroom behind the bench: the game's own background, a beam of
 ## light from the window and dust drifting in it. Shifts slightly with the
-## mouse, always by whole art pixels.
+## mouse, always by whole art pixels. Dust and light carry on from one desk
+## screen to the next, so the room never seems to restart.
 
 const BG := "res://assets/courtroom_bg.png"
 const MARGIN := 4                          # extra art px outside the screen, for the shake
@@ -16,10 +17,10 @@ var _bg: Sprite2D
 var _beam: ArtSprite
 var _motes: Node2D
 var _mote_tex: Texture2D
-var _dust: Array[Dictionary] = []
 var _origin := 0.0                         # left edge of the 384 px stage (art px)
-var _look := 0.0                           # smoothed parallax, art px
-var _t := 0.0
+static var _dust: Array[Dictionary] = []
+static var _look := 0.0                    # smoothed parallax, art px
+static var _t := 0.0
 
 func _ready() -> void:
 	_bg = Sprite2D.new()
@@ -39,7 +40,7 @@ func _ready() -> void:
 	_motes.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_motes.draw.connect(_draw_dust)
 	add_child(_motes)
-	for i in MenuFeel.DUST_MOTES:
+	while _dust.size() < MenuFeel.DUST_MOTES:
 		_dust.append({
 			"along": randf(),                       # position down the beam, 0..1
 			"across": randf_range(-24.0, 24.0),

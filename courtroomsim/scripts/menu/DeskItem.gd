@@ -11,8 +11,9 @@ extends TextureButton
 @export var frames := 1
 @export var state_frames := false             # frames are: normal, hovered, pressed
 @export var at := Vector2.ZERO                # top left of the art in the parent (art px)
-@export var slide := Vector2(13, 0)           # where it goes when hovered (art px)
+@export var slide := Vector2(MenuFeel.HOVER_SLIDE, 0)  # where it goes when hovered (art px)
 @export var grip := Rect2(0, 0, 0, 0)         # clickable part of the art (art px); empty = all of it
+@export var flat := false                     # printed on something: no shadow, no sinking
 
 var body: ArtSprite                           # the art; add extras (labels) to `skin`
 var skin: Node2D                              # moves with the art
@@ -39,6 +40,7 @@ func _ready() -> void:
 	skin = Node2D.new()
 	body = ArtSprite.new(art, frames)
 	_shadow = body.as_shadow()
+	_shadow.visible = not flat
 	add_child(_shadow)
 	add_child(skin)
 	skin.add_child(body)
@@ -47,7 +49,10 @@ func _ready() -> void:
 	size = grip.size * MenuFeel.ART
 	position = (at + grip.position).round() * MenuFeel.ART
 	mouse_entered.connect(func():
-		if active: grab_focus())
+		if active and _typing():              # don't pull the pen out of the player's hand
+			Desk.play("hover")
+		elif active:
+			grab_focus())
 	mouse_exited.connect(func():
 		if active and has_focus(): release_focus())
 	focus_entered.connect(func(): Desk.play("hover"))
@@ -60,7 +65,11 @@ func _ready() -> void:
 	_pose()
 
 func is_out() -> bool:
-	return has_focus() or stay_out
+	return has_focus() or stay_out or (active and is_hovered() and _typing())
+
+# a text field has the keyboard right now
+func _typing() -> bool:
+	return is_inside_tree() and get_viewport().gui_get_focus_owner() is LineEdit
 
 # once it has slid out, the part sticking out counts too
 func _has_point(point: Vector2) -> bool:
@@ -71,7 +80,7 @@ func _has_point(point: Vector2) -> bool:
 
 # the mouse takes over again after the keyboard moved the focus away
 func _gui_input(event: InputEvent) -> void:
-	if event is InputEventMouseMotion and active and not has_focus() and event.button_mask == 0:
+	if event is InputEventMouseMotion and active and not has_focus() and event.button_mask == 0 and not _typing():
 		grab_focus()
 
 ## Knock it down hard (something just hit it); it springs back by itself.
@@ -100,7 +109,7 @@ func _process(delta: float) -> void:
 func _pose() -> void:
 	if state_frames:
 		body.frame = 2 if _sink > 0.5 else (1 if is_out() else 0)
-	var spot := -grip.position + slide * _out + Vector2(0, MenuFeel.PRESS_DEPTH * _sink) + fly
+	var spot := -grip.position + slide * _out + Vector2(0, 0.0 if flat else MenuFeel.PRESS_DEPTH * _sink) + fly
 	skin.position = spot.round() * MenuFeel.ART
 	var lift := clampf(_out + fly.length() / 60.0, 0.0, 1.4) * (1.0 - clampf(_sink, 0.0, 1.0))
 	var gap := MenuFeel.SHADOW_REST.lerp(MenuFeel.SHADOW_LIFT, lift)

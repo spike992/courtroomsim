@@ -13,7 +13,7 @@ var _stage: Control                      # same place as the menu's stage
 var _paper: ArtSprite
 var _sheet: Control                      # everything that moves with the paper
 var _shade: ColorRect
-var _edit: LineEdit
+var _edit: InkField
 var _done := false
 var _tw: Tween
 
@@ -41,24 +41,9 @@ func _ready() -> void:
 	_text("Henceforth I shall be known as", Vector2(13, 30), 30, INK)
 	_text("I am not hiding from anyone.", Vector2(26, 61), 30, INK)
 
-	_edit = LineEdit.new()
+	_edit = InkField.new("", MAX_LENGTH).place(Vector2(21, 42), 158)
+	_edit.ruled = false                          # printed on the form
 	_edit.text = GameState.username
-	_edit.max_length = MAX_LENGTH
-	_edit.context_menu_enabled = false
-	_edit.keep_editing_on_text_submit = true     # a refused name can be fixed right away
-	_edit.caret_blink = true
-	_edit.position = Vector2(21, 42) * MenuFeel.ART
-	_edit.size = Vector2(158, 15) * MenuFeel.ART
-	for style in ["normal", "focus", "read_only"]:
-		_edit.add_theme_stylebox_override(style, StyleBoxEmpty.new())
-	_edit.add_theme_font_size_override("font_size", 30)
-	_edit.add_theme_color_override("font_color", IdCard.PEN)
-	_edit.add_theme_color_override("font_selected_color", IdCard.PEN)
-	_edit.add_theme_color_override("caret_color", INK)
-	_edit.add_theme_color_override("selection_color", Color(0.85, 0.68, 0.32, 0.55))
-	_edit.add_theme_constant_override("caret_width", int(MenuFeel.ART))
-	_edit.text_changed.connect(func(_t): Desk.play("type"))
-	_edit.text_change_rejected.connect(func(_t): Desk.play("type", 0.7))
 	_edit.text_submitted.connect(func(_t): sign_it())
 	_sheet.add_child(_edit)
 
@@ -85,18 +70,10 @@ func _text(text: String, at: Vector2, font_size: int, color: Color) -> Label:
 	_sheet.add_child(l)
 	return l
 
-func _button(text: String, at: Vector2) -> DeskItem:
-	var b := DeskItem.new()
-	b.art = "form_button"
-	b.frames = 3
-	b.state_frames = true
-	b.slide = Vector2(0, -1)
-	b.at = at
+func _button(text: String, at: Vector2) -> TagButton:
+	var b := TagButton.new(text, at)
 	_sheet.add_child(b)
-	var l := b.write(text, Vector2(0, 6), 30, INK)
-	l.size.x = b.size.x
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	b.active = true
+	b.enable(true)
 	return b
 
 # moves the paper from one height to another (art px below its place)

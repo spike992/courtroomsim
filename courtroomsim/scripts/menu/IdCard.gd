@@ -13,7 +13,7 @@ const PEN := Color8(47, 82, 127)
 
 var _portrait: Sprite2D
 var _name: Array[Label] = []
-var _talk := ""
+static var _talk := ""      # stays the same for the whole run
 
 func _ready() -> void:
 	super()
@@ -31,7 +31,8 @@ func _ready() -> void:
 	clip.centered = false
 	clip.position = Vector2(8, -6) * MenuFeel.ART
 	skin.add_child(clip)
-	_talk = SMALL_TALK.pick_random()
+	if _talk == "":
+		_talk = SMALL_TALK.pick_random()
 	focus_entered.connect(refresh)
 	focus_exited.connect(refresh)
 	refresh()

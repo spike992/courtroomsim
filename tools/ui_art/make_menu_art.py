@@ -34,6 +34,7 @@ BLUE = ["#22344e", "#34527a", "#4f78a8", "#7e9ab0"]
 OCHRE = ["#6a4418", "#a06a20", "#cf9430", "#ecc05c"]
 SLATE = ["#24242c", "#3c3c46", "#5c5c6a", "#888898"]
 GLOVE = ["#8f8a98", "#c9c6cc", "#f2efe8"]
+SHADED_GLOVE = ("#d6d2d4", "#a9a5b0", "#77727f")   # the gavel's hand: darker than the cursor, so that stays visible on it
 ROBE = ["#15131a", "#24222c", "#383644"]
 STEEL = ["#4a4e5a", "#7e8492", "#babec8", "#e6e8ee"]
 
@@ -578,7 +579,7 @@ def gavel(deg, tap=0, smear=None, squash=0):
                     tone = max(0, tone - 1)
                 p.put(x, y, ramp[min(tone, len(ramp) - 1)])
     # the glove around the handle
-    t = (GLOVE[2], GLOVE[1], GLOVE[0])
+    t = SHADED_GLOVE
     p.capsule(r(78, 73), r(82, 76), 7.5, 7, t, LINE, (0.1, -0.6))
     for i, x in enumerate((66, 71, 76, 81)):
         lift = tap * 4 if i == 0 else 0
@@ -871,7 +872,8 @@ def dust_mote():
 # cursors
 # --------------------------------------------------
 
-HAND = {"#": LINE, "w": GLOVE[2], "s": GLOVE[1], "d": GLOVE[0], "r": RED[2], "R": RED[1]}
+HAND = {"#": LINE, "w": GLOVE[2], "s": GLOVE[1], "d": GLOVE[0], "r": "#d8342e", "R": "#8e1f24", "L": "#f0645a",
+        "b": BRASS[3], "B": BRASS[1]}
 
 CURSOR_NORMAL = [
     ".##............",
@@ -886,11 +888,14 @@ CURSOR_NORMAL = [
     "#wwwwwwwwwwws##",
     ".##wwwwwwwwwss#",
     "...#wwwwwwwss#.",
-    "....#wwwwwss#r#",
-    ".....##wss##rR#",
-    ".......##rrrR#.",
-    ".........#RR#..",
-    "..........##...",
+    "....#wwwwwss##..",
+    ".....##wss##Lr#.",
+    ".......##Lrrrr##",
+    "........#Lrbrrr##",
+    ".........#rrrrrrR#",
+    "..........#rrrrR#.",
+    "...........#rRR#..",
+    "............###...",
 ]
 CURSOR_POINT = [
     "....##.......",
@@ -907,8 +912,12 @@ CURSOR_POINT = [
     "..#wwwwwwwsd#",
     "..#wwwwwwsd#.",
     "...#wwwssd#..",
-    "...#########.",
-    "...#rrrrrR#..",
+    "..##########.",
+    "..#LLLLLLr#..",
+    "..#LrrbrrR#..",
+    "..#LrrrrrR#..",
+    "..#LrrbrrR#..",
+    "..#rrrrrRR#..",
     "...#######...",
 ]
 CURSOR_PRESS = [
@@ -925,10 +934,12 @@ CURSOR_PRESS = [
     "..#wwwwwwwsd#",
     "..#wwwwwwsd#.",
     "...#wwwssd#..",
-    "...#########.",
-    "...#rrrrrR#..",
+    "..##########.",
+    "..#LLLLLLr#..",
+    "..#LrrbrrR#..",
+    "..#LrrrrrR#..",
+    "..#rrrrrRR#..",
     "...#######...",
-    ".............",
 ]
 CURSOR_CROSSED = [
     "........###....",
@@ -947,8 +958,12 @@ CURSOR_CROSSED = [
     "#wwwwwwwwwwwws#",
     ".##wwwwwwwwwsd#",
     "...#wwwwwwsd#..",
-    "...##########..",
-    "...#rrrrrrR#...",
+    "..###########..",
+    "..#LLLLLLLr#...",
+    "..#LrrbrrrR#...",
+    "..#LrrrrrrR#...",
+    "..#LrrbrrrR#...",
+    "..#rrrrrrRR#...",
     "...########....",
 ]
 CURSOR_TEXT = [
@@ -971,8 +986,9 @@ CURSOR_TEXT = [
 
 
 def cursor(rows):
-    p = Px(max(len(r) for r in rows), len(rows))
-    p.rows(0, 0, rows, HAND)
+    p = Px(max(len(r) for r in rows) + 2, len(rows) + 2)
+    p.rows(1, 1, rows, HAND)
+    p.outline(LINE)          # twice as thick, so white gloves stand out on paper too
     return p
 
 

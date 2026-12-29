@@ -7,11 +7,11 @@ extends Node
 
 # file, and the spot that clicks (art pixels from the top left)
 const LOOKS := {
-	"normal":  {"art": "cursor_normal",  "tip": Vector2(1.5, 0.5)},
-	"point":   {"art": "cursor_point",   "tip": Vector2(5, 0.5)},
-	"press":   {"art": "cursor_press",   "tip": Vector2(5, 2.5)},
-	"crossed": {"art": "cursor_crossed", "tip": Vector2(9.5, 0.5)},
-	"text":    {"art": "cursor_text",    "tip": Vector2(3.5, 7.5)},
+	"normal":  {"art": "cursor_normal",  "tip": Vector2(2.5, 1.5)},
+	"point":   {"art": "cursor_point",   "tip": Vector2(6, 1.5)},
+	"press":   {"art": "cursor_press",   "tip": Vector2(6, 3.5)},
+	"crossed": {"art": "cursor_crossed", "tip": Vector2(10.5, 1.5)},
+	"text":    {"art": "cursor_text",    "tip": Vector2(4.5, 8.5)},
 }
 const MAX_PX := 256   # the largest cursor Windows accepts
 

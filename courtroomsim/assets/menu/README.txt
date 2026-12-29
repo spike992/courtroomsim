@@ -1,5 +1,6 @@
-Main menu art and sounds
-========================
+Art and sounds of the desk screens
+==================================
+Main menu, Play, Character, How to Play, Settings.
 
 All of these are temporary, generated files, to be replaced before release.
 Replace any file with your own under the same name; no code has to change.
@@ -10,11 +11,13 @@ animation sit side by side in one PNG and are all the same width.
 Keep the size and the frame count, or change the numbers given in brackets.
 (The scenes and scripts named here are in scenes/ and scripts/.)
 
-They were made by tools/ui_art/make_menu_art.py and tools/ui_sfx/make_menu_sfx.py.
+They were made by tools/ui_art/make_menu_art.py (main menu, bench, cursor),
+tools/ui_art/make_desk_art.py (the four screens behind it) and
+tools/ui_sfx/make_menu_sfx.py.
 Running those again OVERWRITES the files here, so don't once real art is in.
 
 
-THE BENCH                       size      frames
+THE BENCH, on every screen      size      frames
 bench.png                       384x56    1   Front of the judge's bench. Repeats sideways.
 file_stand.png                  172x196   1   Wooden tray the files lie in.
 light_shaft.png                 200x150   1   Light from the window, half transparent.
@@ -23,6 +26,8 @@ gavel_block.png                 96x18     2   Sound block: resting, being hit.
 gavel.png                       896x104   8   Gavel and gloved hand: resting, finger tap,
                                               raised, raised higher, drawn back, swing,
                                               hit, bounce. [menu/Gavel.gd]
+nameplate_back.png              76x28     1   Back, same place on every screen. The word is
+                                              written by the game right of the arrow, from x = 24.
 The room behind the bench is ../courtroom_bg.png, darkened by the game.
 
 THE PLAQUE [positions: menu/Plaque.gd]
@@ -51,15 +56,64 @@ THE NAME
 id_card.png                     124x66    1   Court ID. Portrait goes at 8,19 (30x38), the name on
                                               the two lines right of it. [menu/IdCard.gd]
 name_form.png                   196x118   1   "Change of name" form. Text is written by the game.
-form_button.png                 234x24    3   Button on the form: normal, hovered, pressed.
 The paperclip is ../ui/paperclip.png.
 
+BUTTONS AND BOXES ON PAPER [menu/TagButton.gd, menu/TickBox.gd]
+form_button.png                 234x24    3   Big button: normal, hovered, pressed.
+small_tag.png                   168x20    3   Small button: normal, hovered, pressed.
+checkbox.png                    36x16     2   Empty, ticked.
+
+PLAY: THE COURT DOCKET [layout: Play.tscn and the top of Play.gd]
+file_open.png                   172x66    1   Open a Case. Title and note are written by the
+file_code.png                   172x66    1   Join by Code.           game on the pale sticker.
+file_docket.png                 172x66    1   Public Docket.
+docket_sheet.png                196x182   1   The form of the chosen file. Rule at y = 28.
+docket_row.png                  516x26    3   One room on the list: normal, hovered, chosen.
+lock.png                        9x11      1   The room has a password.
+docket_empty.png                64x66     1   No rooms: a spider in a wig.
+docket_closed.png               116x66    1   No server: the CLOSED sign.
+ink_filed.png                   46x28     1   Stamped when a case is opened, or settings saved.
+ink_admitted.png                71x28     1   ... when you join.
+ink_denied.png                  55x28     1   ... wrong password.
+ink_full.png                    43x28     1   ... room full.
+ink_lost.png                    63x37     1   ... no room with that ID (NO SUCH CASE).
+ink_session.png                 77x28     1   ... the trial has already started (IN SESSION).
+
+CHARACTER: THE LINE-UP [positions: top of CharacterCreate.gd, menu/Suspect.gd]
+lineup.png                      220x142   1   Photo of the wall. In the picture 1 pixel is 2x2. Feet
+                                              at y = 108, 52 apart, the first in the middle of x = 32.
+mugshot.png                     408x180   3   The enlargement. In the picture 1 pixel is 3x3, 41x39 of
+                                              them from 6,6. Camera high, one foot lower, two feet
+                                              lower. The name goes on the slate at 10,129 (114x28).
+marker_ring.png                 208x112   4   Red pencil drawing a circle, a quarter more each time.
+lineup_note.png                 204x36    1   Strip of yellow paper for the question.
+ink_booked.png                  56x28     1   Stamped on Save.
+
+HOW TO PLAY: THE HANDBOOK [text and positions: HowToPlay.gd]
+handbook.png                    236x180   1   Open page 226x170, more pages below. Rule at y = 31.
+handbook_turn.png               1180x244  5   A page flipping up and over. The book starts 64 pixels
+                                              below the top of the picture.
+handbook_tab_trial.png          222x24    3   Tabs on the right edge: normal, hovered, pressed.
+handbook_tab_judge.png          222x24    3
+handbook_tab_prosecutor.png     222x24    3
+handbook_tab_defendant.png      222x24    3
+handbook_doodles.png            384x48    8   Drawings in the margin: masks, scales, gavel,
+                                              magnifier, cards, witness, clock, door.
+
+SETTINGS: THE FORM [positions: Settings.gd, menu/WeightSlider.gd]
+settings_sheet.png              232x148   1   The form. Rule at y = 28.
+settings_slip.png               206x46    1   Pink slip below it (Advanced).
+slider_beam.png                 117x18    1   Beam of a scale: 0% at x = 8, 100% at x = 108, one pixel
+                                              per percent.
+slider_weight.png               51x20     3   The weight on it: normal, hovered, held.
+
 CURSOR [click points: LOOKS in menu/CursorHand.gd, in art pixels]
-cursor_normal.png               15x17     1   Click point 1,0 (fingertip)
-cursor_point.png                13x17     1   Click point 5,0. Over anything clickable.
-cursor_press.png                13x17     1   Click point 5,2. While the mouse button is down.
-cursor_crossed.png              15x19     1   Click point 9,0. Over Quit.
-cursor_text.png                 7x15      1   Click point 3,7 (the middle). Over text fields.
+Drawn with a red cuff and a double dark outline, or it vanishes on paper.
+cursor_normal.png               20x22     1   Click point 2,1 (fingertip)
+cursor_point.png                15x23     1   Click point 6,1. Over anything clickable.
+cursor_press.png                15x21     1   Click point 6,3. While the mouse button is down.
+cursor_crossed.png              17x25     1   Click point 10,1. Over Quit.
+cursor_text.png                 9x17      1   Click point 4,8 (the middle). Over text fields.
 
 
 SOUNDS (WAV, mono, 16 bit; volume and pitch: SOUNDS in menu/MenuFeel.gd)
@@ -72,6 +126,10 @@ type_1..4.wav                   0.08 s        A letter on the form.
 form_open.wav                   0.32 s        Form pulled out.
 form_close.wav                  0.23 s        Form put away.
 plaque_drop.wav                 1.24 s        The chains catch the plaque.
+page_1..3.wav                   0.26 s        A handbook page turns.
+pen_1..2.wav                    0.13-0.14 s   Pen on paper: ticking a box, circling a suspect.
+notch_1..3.wav                  0.06 s        A slider passes another 10%.
+knock.wav                       1.94 s        Knocking on the door of the closed court.
 murmur_loop.wav                 18.0 s        Courtroom murmur, 22050 Hz. Must loop without a gap;
                                               the game loops the whole file.
 The impact has to be at the very start of stamp and gavel: no silence before it.

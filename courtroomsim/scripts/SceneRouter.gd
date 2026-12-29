@@ -21,6 +21,7 @@ var _layer: CanvasLayer
 var _fade: ColorRect
 var _busy := false
 var _pending := ""   # a goto requested while a transition is running (latest wins)
+var _pending_fade := 0.0
 var _leaving := false   # fading out of the current scene right now
 
 ## True while the current scene is already on its way out (e.g. a Steam invite
@@ -44,6 +45,8 @@ func _ready() -> void:
 ## fading out and back in. If called while a transition is already running,
 ## the request is remembered (latest wins) and applied when it finishes — this
 ## matters because the server fires ROLE_ASSIGN and PHASE_CHANGE back to back.
+## With fade = 0 it's a straight cut: the desk screens (see DeskScreen.gd) share
+## one background, so nothing needs hiding.
 func goto(scene: String, fade := 0.25) -> void:
 	var path: String = SCENES.get(scene, scene)
 	if not ResourceLoader.exists(path):
@@ -52,15 +55,21 @@ func goto(scene: String, fade := 0.25) -> void:
 
 	if _busy:
 		_pending = path
+		_pending_fade = fade
 		return
 
 	_busy = true
 	_leaving = true
 	_fade.mouse_filter = Control.MOUSE_FILTER_STOP
 
-	var tw := create_tween()
-	tw.tween_property(_fade, "color:a", 1.0, fade)
-	await tw.finished
+	if fade > 0.0:
+		var tw := create_tween()
+		tw.tween_property(_fade, "color:a", 1.0, fade)
+		await tw.finished
+	else:
+		# the old scene goes at once, the new one comes at the end of the frame's
+		# processing: start at the beginning of a frame, or an empty one is shown
+		await get_tree().process_frame
 
 	# a newer request may have arrived while fading out — the latest one wins
 	if _pending != "":
@@ -71,9 +80,10 @@ func goto(scene: String, fade := 0.25) -> void:
 	_leaving = false
 	await get_tree().process_frame  # let the new scene build before fading in
 
-	var tw2 := create_tween()
-	tw2.tween_property(_fade, "color:a", 0.0, fade)
-	await tw2.finished
+	if fade > 0.0:
+		var tw2 := create_tween()
+		tw2.tween_property(_fade, "color:a", 0.0, fade)
+		await tw2.finished
 
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_busy = false
@@ -82,4 +92,4 @@ func goto(scene: String, fade := 0.25) -> void:
 	if _pending != "":
 		var next_scene := _pending
 		_pending = ""
-		goto(next_scene, fade)
+		goto(next_scene, _pending_fade)

@@ -52,13 +52,11 @@ func drop() -> void:
 	_drop.tween_method(lift, -1.0, 0.0, 0.07)
 	_drop.tween_callback(glint)
 
-func settle(from := 0.0) -> void:
+## Straight to its resting place.
+func settle() -> void:
 	if _drop:
 		_drop.kill()
-	lift(from)
-	if from != 0.0:
-		_drop = create_tween()
-		_drop.tween_method(lift, from, 0.0, MenuFeel.INTRO_SHORT).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	lift(0.0)
 
 ## A streak of light crosses the brass.
 func glint() -> void:

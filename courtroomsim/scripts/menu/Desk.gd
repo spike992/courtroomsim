@@ -10,6 +10,8 @@ const VOICES := 3             # overlapping plays of one sound; a 4th reuses the
 const JOLTS := [Vector2(0, 1), Vector2(-1, -0.6), Vector2(1, 0.4), Vector2(-0.6, 0.6), Vector2(0.4, -0.4), Vector2(0, 0.4)]
 
 var hand: CursorHand
+var _to_warm: Array[String] = []       # files still to load ahead of time
+var _warm: Array[Resource] = []        # loaded ones, kept so they stay in memory
 var _sounds := {}             # name -> {takes: [AudioStream], voices: [AudioStreamPlayer], next, last, at}
 var _murmur: AudioStreamPlayer
 var _murmur_level := 0.0
@@ -25,6 +27,7 @@ func _ready() -> void:
 	hand = CursorHand.new()
 	add_child(hand)
 	get_tree().scene_changed.connect(_on_scene_changed)
+	_plan_warm_up()
 
 # Closing the game mid-sound: stop while Godot still runs a last frame, then give
 # the audio thread a moment, or it reports the sounds as leaked.
@@ -34,6 +37,16 @@ func _notification(what: int) -> void:
 
 func _exit_tree() -> void:
 	OS.delay_msec(60)
+
+# Loads the desk screens and their pictures, one file per frame while the game is
+# still connecting, so the first visit to a screen is as smooth as the second.
+# (load_threaded_request would do it in the background, but leaks on exit.)
+func _plan_warm_up() -> void:
+	for file in ResourceLoader.list_directory(MenuFeel.DIR):
+		if file.ends_with(".png"):
+			_to_warm.append(MenuFeel.DIR + file)
+	for s in DeskScreen.DESK:
+		_to_warm.append(SceneRouter.SCENES[s])
 
 ## Cut every sound right now (the game is closing).
 func silence() -> void:
@@ -141,6 +154,8 @@ func shake(art_px: int) -> void:
 	_apply_shake()
 
 func _process(delta: float) -> void:
+	if not _to_warm.is_empty():
+		_warm.append(load(_to_warm.pop_front()))
 	if _shake_px == 0:
 		return
 	_shake_t += delta

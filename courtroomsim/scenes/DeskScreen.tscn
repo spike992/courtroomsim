@@ -1,0 +1,46 @@
+[gd_scene load_steps=5 format=3 uid="uid://b8deskscreen01"]
+
+[ext_resource type="Script" path="res://scripts/menu/DeskScreen.gd" id="1_desk"]
+[ext_resource type="Script" path="res://scripts/menu/Courtroom.gd" id="2_room"]
+[ext_resource type="Script" path="res://scripts/menu/ArtSprite.gd" id="3_art"]
+[ext_resource type="Script" path="res://scripts/menu/DeskItem.gd" id="4_item"]
+
+[node name="DeskScreen" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("1_desk")
+
+[node name="Courtroom" type="Node2D" parent="."]
+script = ExtResource("2_room")
+
+[node name="Bench" type="Sprite2D" parent="."]
+texture_repeat = 2
+region_enabled = true
+script = ExtResource("3_art")
+art = "bench"
+
+[node name="UnderBench" type="ColorRect" parent="."]
+layout_mode = 0
+mouse_filter = 2
+color = Color(0.109804, 0.0666667, 0.0509804, 1)
+
+[node name="Stage" type="Control" parent="."]
+layout_mode = 0
+offset_right = 1152.0
+offset_bottom = 648.0
+mouse_filter = 2
+
+[node name="Front" type="Control" parent="."]
+layout_mode = 0
+offset_right = 1152.0
+offset_bottom = 648.0
+mouse_filter = 2
+
+[node name="Back" type="TextureButton" parent="Front"]
+layout_mode = 0
+script = ExtResource("4_item")
+art = "nameplate_back"
+at = Vector2(8, 188)
+slide = Vector2(0, -3)
