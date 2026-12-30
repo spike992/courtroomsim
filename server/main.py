@@ -13,6 +13,7 @@ from net import (
     broadcast,
     broadcast_player_list,
     remove_player_from_room,
+    send_player,
 )
 from rooms import get_or_create_room
 from models import Player
@@ -223,24 +224,15 @@ async def ws_endpoint(ws: WebSocket):
                 evidence.reset(room)
 
                 # pošlji vsakemu njegovo ROLE_ASSIGN (to sproži role reveal)
-                for p in room.players.values():
-                    await p.ws.send_json({
-                        "type": "ROLE_ASSIGN",
-                        "payload": {"role": p.role}
-                    })
+                for p in list(room.players.values()):
+                    await send_player(p, "ROLE_ASSIGN", {"role": p.role})
 
-                for p in room.players.values():
-                    await p.ws.send_json({
-                        "type": "CASE_ASSIGNED",
-                        "payload": case_view_for_role(case, p.role)
-                    })
+                for p in list(room.players.values()):
+                    await send_player(p, "CASE_ASSIGNED", case_view_for_role(case, p.role))
 
                 # server kontrolira fazo, ne client timer
-                for p in room.players.values():
-                    await p.ws.send_json({
-                        "type": "PHASE_CHANGE",
-                        "payload": {"phase": "BRIEFING"}
-                    })
+                for p in list(room.players.values()):
+                    await send_player(p, "PHASE_CHANGE", {"phase": "BRIEFING"})
 
             #-----------------------------
             # SUBMIT OPENING
@@ -280,25 +272,19 @@ async def ws_endpoint(ws: WebSocket):
                 room.openings[role] = text
                 print(f"[OPENING] {player.username} ({role}) submitted opening")
 
-                for p in room.players.values():
-                    await p.ws.send_json({
-                        "type": "OPENING_POSTED",
-                        "payload": {
-                            "role": role,
-                            "username": player.username,
-                            "text": text
-                        }
+                for p in list(room.players.values()):
+                    await send_player(p, "OPENING_POSTED", {
+                        "role": role,
+                        "username": player.username,
+                        "text": text
                     })
 
                 # notify when both sides have submitted — judge advances manually
                 all_roles = {"PROSECUTOR", "DEFENDANT"}
                 if all_roles.issubset(room.openings.keys()):
                     print(f"[OPENING] All openings in for room {room.room_id}")
-                    for p in room.players.values():
-                        await p.ws.send_json({
-                            "type": "ALL_OPENINGS_SUBMITTED",
-                            "payload": {}
-                        })
+                    for p in list(room.players.values()):
+                        await send_player(p, "ALL_OPENINGS_SUBMITTED")
 
             #-----------------------------
             # EVIDENCE (cards; see evidence.py)
@@ -339,8 +325,8 @@ async def ws_endpoint(ws: WebSocket):
                 room.debate.append(entry)
                 print(f"[DEBATE] {player.username} ({role}) posted debate message")
 
-                for p in room.players.values():
-                    await p.ws.send_json({"type": "DEBATE_POSTED", "payload": entry})
+                for p in list(room.players.values()):
+                    await send_player(p, "DEBATE_POSTED", entry)
 
             #-----------------------------
             # POST_CHAT (generic chat)
@@ -361,8 +347,8 @@ async def ws_endpoint(ws: WebSocket):
                 room.chat = getattr(room, "chat", [])
                 room.chat.append(entry)
 
-                for p in room.players.values():
-                    await p.ws.send_json({"type": "CHAT_EVENT", "payload": entry})
+                for p in list(room.players.values()):
+                    await send_player(p, "CHAT_EVENT", entry)
 
             #-----------------------------
             # SUBMIT_VERDICT
@@ -403,8 +389,8 @@ async def ws_endpoint(ws: WebSocket):
                 payload["judge_correct"] = judge_correct
                 payload["truth_explanation"] = case.truth_explanation
 
-                for p in room.players.values():
-                    await p.ws.send_json({"type": "GAME_RESULT", "payload": payload})
+                for p in list(room.players.values()):
+                    await send_player(p, "GAME_RESULT", payload)
 
 
             #-----------------------------

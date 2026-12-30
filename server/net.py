@@ -14,9 +14,18 @@ async def send(ws, msg_type: str, payload: dict | None = None):
     await ws.send_json({"type": msg_type, "payload": payload or {}})
 
 
+async def send_player(player, msg_type: str, payload: dict | None = None):
+    """Send to another player. Their dead socket must never hurt the caller."""
+    try:
+        await player.ws.send_json({"type": msg_type, "payload": payload or {}})
+    except Exception as e:
+        print(f"[SEND] {msg_type} to {player.username} failed: {e!r}")
+
+
 async def broadcast(room, msg_type: str, payload: dict | None = None):
-    for p in room.players.values():
-        await p.ws.send_json({"type": msg_type, "payload": payload or {}})
+    # list(): someone may leave while we are awaiting a send
+    for p in list(room.players.values()):
+        await send_player(p, msg_type, payload)
 
 
 async def broadcast_player_list(room):

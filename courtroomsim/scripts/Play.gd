@@ -14,7 +14,7 @@ const SAY_Y := 138.0                # the one line of news, same place on every 
 const BUTTON_Y := 153.0
 
 const ERR_TEXT := {
-	"ROOM_NOT_FOUND": "No room with that ID.",
+	"ROOM_NOT_FOUND": "No room with that code.",
 	"WRONG_PASSWORD": "Wrong password.",
 	"ROOM_FULL": "All three seats are taken.",
 	"ROOM_IN_GAME": "That trial has already started.",
@@ -93,7 +93,7 @@ func _ready() -> void:
 	_show_sheet()
 	_refresh()
 
-	# a Steam invite brought us here: join that room through the normal join-by-ID flow
+	# a Steam invite brought us here: join that room through the normal Join by Code flow
 	var invite: Dictionary = SteamManager.take_pending_join()
 	if not invite.is_empty():
 		choose("code")
@@ -159,12 +159,19 @@ func _build_open() -> void:
 
 func _build_code() -> void:
 	_write("code", "Join by Code", 5, 60)
-	_write("code", "Room ID", 36)
+	_write("code", "Room code", 36)
 	paste_btn = _button("code", "Paste", Vector2(LEFT + LINE - 55, 31), true, _on_paste)
-	id_input = _field("code", "the long code", 51, 0, _on_join_id)
+	id_input = _field("code", "%d letters" % GameState.CODE_LENGTH, 46, GameState.CODE_LENGTH, _on_join_id)
+	id_input.add_theme_font_size_override("font_size", 60)
+	id_input.size = Vector2(110, 23) * MenuFeel.ART
+	id_input.text_changed.connect(_on_code_typed)
+	id_input.gui_input.connect(func(e: InputEvent):       # Ctrl+V does what Paste does
+		if e.is_action_pressed("ui_paste"):
+			id_input.accept_event()
+			_on_paste())
 	_write("code", "Password, if any", 75)
 	join_pw_input = _field("code", "none", 85, 40, _on_join_id, true)
-	_write("code", "The host can copy the ID\nfrom their lobby.", 108, 30, InkField.HINT).add_theme_constant_override("line_spacing", 0)
+	_write("code", "The host finds it at the top\nof their lobby.", 108, 30, InkField.HINT).add_theme_constant_override("line_spacing", 0)
 	join_id_btn = _button("code", "Join", Vector2(LEFT, BUTTON_Y), false, _on_join_id)
 
 func _build_docket() -> void:
@@ -308,11 +315,11 @@ func _on_create() -> void:
 	}, "Opening the case...")
 
 func _on_join_id() -> void:
-	var rid := id_input.text.strip_edges()
-	if rid == "":
-		_missing("Paste a room ID first.", id_input)
+	var code := _plain(id_input.text)
+	if code.length() < GameState.CODE_LENGTH:
+		_missing("A room code has %d letters." % GameState.CODE_LENGTH, id_input)
 		return
-	_join(rid, join_pw_input.text)
+	_join(code, join_pw_input.text)
 
 func _on_join_selected() -> void:
 	if _selected_id == "":
@@ -354,19 +361,38 @@ func _on_refresh() -> void:
 	_deal_rows = true
 	_refresh()
 
+# a code is the same with or without capitals and spaces
+func _plain(text: String) -> String:
+	return RegEx.create_from_string("\\s").sub(text, "", true).to_upper()
+
+func _on_code_typed(text: String) -> void:
+	var code := _plain(text)
+	if code != text:
+		var caret := _plain(text.left(id_input.caret_column)).length()
+		id_input.text = code
+		id_input.caret_column = caret
+
+## Friends copy whole sentences: picks the code out of them. "" = there's none.
+func code_in(text: String) -> String:
+	var code := _plain(text)
+	if code.length() <= GameState.CODE_LENGTH:
+		return code
+	for capitals: String in ["", "(?i)"]:                  # QWERT in capitals first, then qwert
+		var found := RegEx.create_from_string(capitals + "\\b[A-HJKMNP-Z]{%d}\\b" % GameState.CODE_LENGTH).search_all(text)
+		if not found.is_empty():
+			return found[-1].get_string().to_upper()
+	return ""
+
 func _on_paste() -> void:
-	paste(DisplayServer.clipboard_get().strip_edges())
+	paste(DisplayServer.clipboard_get())
 
 func paste(text: String) -> void:
-	# friends paste whole sentences: pick the ID out of them
-	var found := RegEx.create_from_string("[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}").search(text)
-	if found:
-		text = found.get_string()
-	if text == "":
-		_missing("There's nothing to paste.", id_input)
+	var code := code_in(text)
+	if code == "":
+		_missing("There's no room code to paste.", id_input)
 		return
-	id_input.text = text.get_slice("\n", 0).left(64)
-	id_input.caret_column = 0                     # show the start of the ID, not its end
+	id_input.text = code
+	id_input.caret_column = code.length()
 	_clear_news()
 	Desk.play("type")
 	join_id_btn.grab_focus()

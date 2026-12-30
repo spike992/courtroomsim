@@ -24,7 +24,8 @@
       "WebFetch(domain:godotsteam.com)",
       "Skill(update-config)",
       "Read(//c/Users/gaspe/AppData/Local/Temp/fib/**)",
-      "PowerShell(Get-NetTCPConnection -LocalPort 8000 -State Listen -ErrorAction SilentlyContinue | ForEach-Object { Get-CimInstance Win32_Process -Filter \"ProcessId=$\\($_.OwningProcess\\)\" | Select-Object ProcessId, ParentProcessId, CreationDate, CommandLine } | Format-List)"
+      "PowerShell(Get-NetTCPConnection -LocalPort 8000 -State Listen -ErrorAction SilentlyContinue | ForEach-Object { Get-CimInstance Win32_Process -Filter \"ProcessId=$\\($_.OwningProcess\\)\" | Select-Object ProcessId, ParentProcessId, CreationDate, CommandLine } | Format-List)",
+      "PowerShell(Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.Screen]::AllScreens | ForEach-Object { \"$\\($_.DeviceName\\) primary=$\\($_.Primary\\) bounds=$\\($_.Bounds\\) work=$\\($_.WorkingArea\\)\" }; Get-CimInstance -Namespace root\\\\wmi -ClassName WmiMonitorID -ErrorAction SilentlyContinue | ForEach-Object { \"$\\($_.InstanceName\\) \" + \\(\\($_.UserFriendlyName | Where-Object { $_ }\\) | ForEach-Object { [char]$_ }\\) -join '' }; Get-NetTCPConnection -LocalPort 8000 -State Listen -ErrorAction SilentlyContinue)"
     ]
   }
 }

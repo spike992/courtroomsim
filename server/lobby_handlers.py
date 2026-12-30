@@ -1,4 +1,7 @@
 """Room lifecycle handlers: create / join / list. Kept out of main.py."""
+import asyncio
+import time
+
 import rooms
 from models import Player
 from cases import case_list
@@ -16,6 +19,11 @@ from net import (
 MAX_PLAYERS = 3
 MAX_PRESETS = 4   # keep in sync with PRESETS in courtroomsim/scripts/Characters.gd
 MAX_NAME_LENGTH = 20   # keep in sync with max_length on the client's name boxes (Boot.tscn, MainMenu.gd)
+
+# wrong room codes and passwords, counted per connection
+FREE_GUESSES = 3          # answered at once: typos happen
+MAX_GUESS_DELAY = 4.0     # seconds; stay well below ANSWER_WAIT in MenuFeel.gd, or the client gives up
+FORGET_GUESSES = 60.0     # seconds without a wrong guess, and we start counting again
 
 
 def clean_username(raw):
@@ -37,6 +45,19 @@ def sanitize_appearance(raw) -> dict:
     if not 0 <= preset < MAX_PRESETS:
         preset = 0
     return {"preset": preset}
+
+
+async def refuse_guess(ws, reason: str):
+    """Answer a wrong code or password: at once at first, then after 1, 2, 4, 4... seconds.
+    A connection's messages are handled one by one, so its next guess waits as well."""
+    now = time.monotonic()
+    count, last = getattr(ws.state, "wrong_guesses", (0, now))     # ws.state lives as long as the connection
+    count = count + 1 if now - last < FORGET_GUESSES else 1
+    if count > FREE_GUESSES:
+        await asyncio.sleep(min(2.0 ** (count - FREE_GUESSES - 1), MAX_GUESS_DELAY))
+    ws.state.wrong_guesses = (count, time.monotonic())
+    await send(ws, "ERROR", {"reason": reason})
+
 
 _ROLE_ROTATION = {"JUDGE": "PROSECUTOR", "PROSECUTOR": "DEFENDANT", "DEFENDANT": "JUDGE"}
 
@@ -71,7 +92,7 @@ async def handle_create_room(ws, client_id: str, payload: dict):
 
 
 async def handle_join_room(ws, client_id: str, payload: dict):
-    room_id = payload.get("room_id") or payload.get("room_code")
+    room_id = rooms.clean_code(payload.get("room_id") or payload.get("room_code"))
     username = clean_username(payload.get("username"))
     password = payload.get("password") or ""
 
@@ -84,7 +105,7 @@ async def handle_join_room(ws, client_id: str, payload: dict):
 
     room = rooms.get_room(room_id)
     if room is None:
-        await send(ws, "ERROR", {"reason": "ROOM_NOT_FOUND"})
+        await refuse_guess(ws, "ROOM_NOT_FOUND")
         return
     if room.room_status != "LOBBY":
         await send(ws, "ERROR", {"reason": "ROOM_IN_GAME"})
@@ -93,7 +114,7 @@ async def handle_join_room(ws, client_id: str, payload: dict):
         await send(ws, "ERROR", {"reason": "ROOM_FULL"})
         return
     if room.password and password != room.password:
-        await send(ws, "ERROR", {"reason": "WRONG_PASSWORD"})
+        await refuse_guess(ws, "WRONG_PASSWORD")
         return
     if username_exists(room, username):
         await send(ws, "ERROR", {"reason": "USERNAME_ALREADY_EXISTS"})

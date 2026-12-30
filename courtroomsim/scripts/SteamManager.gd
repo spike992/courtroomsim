@@ -13,7 +13,7 @@ extends Node
 const APP_ID := 5878610
 
 ## Rich Presence "connect" string, also what Steam puts on the command line
-## when a friend's invite starts the game:  +plead_join <room id> [<password>]
+## when a friend's invite starts the game:  +plead_join <room code> [<password>]
 ## The password is hex-encoded (letters and digits only, so no layer between
 ## Steam and us can split or unescape it), and only ever sent in direct invites.
 const JOIN_FLAG := "+plead_join"
@@ -153,7 +153,7 @@ func _queue_join(text: String, from: String) -> void:
 	var password := ""
 	if i + 2 < parts.size() and not parts[i + 2].begins_with("+"):
 		password = parts[i + 2].hex_decode().get_string_from_utf8()
-	_pending_join = {"room": parts[i + 1], "password": password}
+	_pending_join = {"room": parts[i + 1].to_upper(), "password": password}
 	_routing_join = false
 	print("[Steam] Join requested (%s): room %s" % [from, parts[i + 1]])
 
@@ -173,7 +173,7 @@ func _try_pending_join() -> void:
 		print("[Steam] Ignoring join request during a trial.")
 		_pending_join = {}
 		return
-	# the Play screen picks it up and joins through the normal join-by-ID flow
+	# the Play screen picks it up and joins through the normal Join by Code flow
 	if not _routing_join:
 		_routing_join = true
 		SceneRouter.goto("play")

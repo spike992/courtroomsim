@@ -1,6 +1,6 @@
 extends DeskScreen
 ## The lobby: the courtroom before the trial. Three seats (the same places as in
-## the trial), a hallway for players without one, the room ID on a slip of paper,
+## the trial), a hallway for players without one, the room code on a slip of paper,
 ## and the host's sheet: which case, voice chat, and when to start.
 ##
 ## The server sends the whole room with every PLAYER_LIST_UPDATE; _render() shows
@@ -14,6 +14,8 @@ const SEATS := {
 const HALL_AT := Vector2(4, 36)
 const SIGN_AT := Vector2(4, 4)
 const SLIP_AT := Vector2(130, 1)
+const CODE_BOX := Vector2(9, 3)           # the first letter of the code, on the slip
+const CODE_STEP := 20.0                   # from one printed box to the next
 const SHEET_AT := Vector2(170, 151)
 const LIST_AT := Vector2(184, 6)
 const CHARACTER_AT := Vector2(8, 163)
@@ -37,7 +39,7 @@ var hall: Hall
 var sign_board: Node2D
 var room_name: Label
 var slip: PaperSheet
-var id_lines: Array[Label] = []
+var code_letters: Array[Label] = []       # one per box
 var copy_btn: TagButton
 var invite_btn: TagButton
 var character_btn: TagButton
@@ -75,7 +77,7 @@ func _ready() -> void:
 	_layout()
 
 	NetworkManager.message_received.connect(_on_message)
-	_show_id(GameState.room_code)
+	_show_code(GameState.room_code)
 	if not GameState.last_player_list.is_empty():
 		_render(GameState.last_player_list, false)
 	else:
@@ -146,9 +148,13 @@ func _build_top() -> void:
 	slip = PaperSheet.new("id_slip", SLIP_AT)
 	slip.shadow_at = Vector2(2, 3)
 	stage.add_child(slip)
-	for y in [3, 14]:
-		id_lines.append(slip.write("", Vector2(11, y), 30, IdCard.PEN))
-	copy_btn = TagButton.new("Copy ID", Vector2(110, 6), true)
+	for i in GameState.CODE_LENGTH:
+		# 2 px wider than the box: the font leaves that much free after a letter
+		var letter := slip.write("", CODE_BOX + Vector2(i * CODE_STEP, 0), 60, IdCard.PEN)
+		letter.size.x = (CODE_STEP + 2) * MenuFeel.ART
+		letter.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		code_letters.append(letter)
+	copy_btn = TagButton.new("Copy code", Vector2(111, 6), true)
 	slip.add_child(copy_btn)
 	copy_btn.pressed.connect(_on_copy)
 	invite_btn = TagButton.new("Steam invite", Vector2(168, 4))
@@ -156,7 +162,7 @@ func _build_top() -> void:
 	invite_btn.visible = SteamManager.steam_enabled      # the overlay only exists there
 	if not invite_btn.visible:
 		slip.write("Friends join", Vector2(170, 3))
-		slip.write("with this ID.", Vector2(170, 14))
+		slip.write("with this code.", Vector2(170, 14))
 	invite_btn.pressed.connect(SteamManager.invite_friends)
 
 func _build_desk() -> void:
@@ -314,7 +320,7 @@ func _render(p: Dictionary, animated: bool) -> void:
 
 	var title := str(p.get("room_name", ""))
 	_show_title(title if title != "" else "Lobby")
-	_show_id(str(p.get("room_code", GameState.room_code)))
+	_show_code(str(p.get("room_code", GameState.room_code)))
 	var settings: Dictionary = p.get("settings", {})
 	voice_box.tick(settings.get("voice_chat_enabled", false))
 	var case_was := case_label.text
@@ -351,12 +357,9 @@ func _show_title(text: String) -> void:
 	room_name.text = text if wide <= room_name.size.x or lines[1] == "" else "\n".join(lines)
 
 # the ID is too long for one line; it breaks after the third group
-func _show_id(code: String) -> void:
-	var cut := 0
-	for i in 3:
-		cut = code.find("-", cut) + 1 if cut >= 0 else 0
-	id_lines[0].text = code.left(cut) if cut > 0 else code
-	id_lines[1].text = code.substr(cut) if cut > 0 else ""
+func _show_code(code: String) -> void:
+	for i in code_letters.size():
+		code_letters[i].text = code.substr(i, 1)
 
 func _case_title(case_id: String) -> String:
 	for c: Dictionary in _room.get("cases", []):
@@ -471,7 +474,7 @@ func _process(delta: float) -> void:
 	if _copied > 0.0:
 		_copied -= delta
 		if _copied <= 0.0:
-			copy_btn.set_text("Copy ID")
+			copy_btn.set_text("Copy code")
 	_esc -= delta
 
 # --------------------------------------------------

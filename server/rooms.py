@@ -1,16 +1,32 @@
-import uuid
+import secrets
 from typing import Optional, List, Dict
 
 from models import GameRoom
 
 ROOMS: dict[str, GameRoom] = {}
 
+# a room's id is a code people read out to each other: no I, L or O, which look
+# like 1 and 0. Keep the length in sync with CODE_LENGTH in GameState.gd.
+CODE_LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ"
+CODE_LENGTH = 5
+
+
+def new_code() -> str:
+    """A code no open room has."""
+    while True:
+        code = "".join(secrets.choice(CODE_LETTERS) for _ in range(CODE_LENGTH))
+        if code not in ROOMS:
+            return code
+
+
+def clean_code(raw) -> str:
+    """The code a player meant: capitals or not, with or without spaces."""
+    return "".join(str(raw or "").split()).upper()
+
 
 def create_room(name: str = "", password: str = "", is_public: bool = True) -> GameRoom:
-    """Create a room with a fresh UUID id and register it."""
-    room_id = str(uuid.uuid4())
-    while room_id in ROOMS:                       # practically never collides
-        room_id = str(uuid.uuid4())
+    """Create a room with a fresh code and register it."""
+    room_id = new_code()
     room = GameRoom(room_id=room_id, name=name, password=password, is_public=is_public)
     ROOMS[room_id] = room
     return room

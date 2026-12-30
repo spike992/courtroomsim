@@ -291,7 +291,7 @@ def room_sign():
 
 
 def id_slip():
-    """A slip of paper for the room ID, with room for two buttons."""
+    """A slip of paper with a printed box for each letter of the room code, and room for two buttons."""
     W, H = 250, 30
     p = Px(W - 2, H - 2)
     for x in range(W - 2):                                                           # torn off along the right edge
@@ -301,7 +301,9 @@ def id_slip():
         for x in range(W - 3 - (chance(1, y // 2, 141) > 0.5), W - 2):
             p.put(x, y, None)
     p.rect(3, 3, 2, H - 8, BLUE[2]), p.rect(6, 3, 1, H - 8, BLUE[2])
-    p.rect(9, 13, 96, 1, SHEET[1]), p.rect(9, 24, 96, 1, SHEET[1])
+    p.rect(8, 3, 101, 23, BLUE[2])
+    for i in range(5):
+        p.rect(9 + i * 20, 4, 19, 21, SHEET[3])
     return boxed(p, W, H)
 
 

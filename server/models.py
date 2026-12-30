@@ -1,7 +1,6 @@
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional
 from enum import Enum
-import uuid
 
 class Role(str, Enum):
     JUDGE = "JUDGE"
@@ -33,7 +32,7 @@ class Player:
 
 @dataclass
 class GameRoom:
-    room_id: str = field(default_factory=lambda: str(uuid.uuid4()))
+    room_id: str                        # the code players join with (rooms.new_code)
     name: str = ""
     password: str = ""
     is_public: bool = True

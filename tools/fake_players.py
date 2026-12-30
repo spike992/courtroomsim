@@ -12,7 +12,7 @@ and Defendant, ready up, and then play along as you press Next.
                                                        # you join it from the public docket
     python tools/fake_players.py --host --rematch      # ...and asks for a rematch after the verdict
     python tools/fake_players.py --host --rematch --rotate   # ...with new roles
-    python tools/fake_players.py --room ID             # join this room, not the first open one
+    python tools/fake_players.py --room QWERT          # join the room with this code, not the first open one
     python tools/fake_players.py --restless            # one bot keeps leaving the lobby and coming back
     python tools/fake_players.py --leave 2             # one bot hangs up 2 s after the trial starts
 
@@ -229,7 +229,7 @@ class Bot:
             self.in_lobby = True
             if self.opens:
                 self.room_box["id"] = p.get("room_id")
-                self.log(f"opened 'Bot Court', ID {p.get('room_id')}")
+                self.log(f"opened 'Bot Court', room code {p.get('room_id')}")
             self.later(self.sit_down())
             if self.restless:
                 self.later(self.wander())
@@ -354,7 +354,7 @@ async def main():
     ap.add_argument("--url", default="ws://127.0.0.1:8000/ws")
     ap.add_argument("--speed", type=float, default=1.0, help="higher = bots act faster")
     ap.add_argument("--me", default="JUDGE", type=str.upper, choices=["JUDGE", "PROSECUTOR", "DEFENDANT"], help="the seat left for you")
-    ap.add_argument("--room", metavar="ID", help="join this room instead of the first open one")
+    ap.add_argument("--room", metavar="CODE", help="join the room with this code instead of the first open one")
     ap.add_argument("--host", action="store_true", help="a bot opens the room and starts the trial")
     ap.add_argument("--rematch", action="store_true", help="the hosting bot asks for a rematch after every verdict")
     ap.add_argument("--rotate", action="store_true", help="...with rotated roles")

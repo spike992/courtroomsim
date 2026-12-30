@@ -77,7 +77,7 @@ ink_filed.png                   46x28     1   Stamped when a case is opened, or 
 ink_admitted.png                71x28     1   ... when you join.
 ink_denied.png                  55x28     1   ... wrong password.
 ink_full.png                    43x28     1   ... room full.
-ink_lost.png                    63x37     1   ... no room with that ID (NO SUCH CASE).
+ink_lost.png                    63x37     1   ... no room with that code (NO SUCH CASE).
 ink_session.png                 77x28     1   ... the trial has already started (IN SESSION).
 
 CHARACTER: THE LINE-UP [positions: top of CharacterCreate.gd, menu/Suspect.gd]
@@ -121,8 +121,8 @@ hall_door.png                   186x76    3   Door for players without a seat: c
                                               They stand in the opening, 44x64 from 9,10.
 hall_board.png                  62x38     1   Chalkboard with their names, three lines.
 room_sign.png                   120x28    1   Name of the room, inside the gold line (110x18 from 5,5).
-id_slip.png                     250x30    1   Slip with the room ID on two lines (rules at y = 13 and
-                                              24), room for two buttons right of x = 108.
+id_slip.png                     250x30    1   Slip for the room code: five boxes, 19x21 inside, the
+                                              first at 9,4, one every 20. Two buttons right of x = 110.
 order_sheet.png                 210x64    1   The host's sheet: case, voice chat, Start; news go below
                                               the rule at y = 45.
 case_line.png                   570x16    3   The chosen case, opens the list: normal, hovered, pressed.

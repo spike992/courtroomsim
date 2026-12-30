@@ -1,8 +1,10 @@
 extends Node
 
+const CODE_LENGTH := 5           # letters in a room code; keep in sync with server/rooms.py
+
 var client_id: String = ""
 var username: String = ""
-var room_code: String = ""
+var room_code: String = ""        # what friends type to join: five capitals
 var room_password: String = ""   # what we typed to get in; put in Steam invites
 var role: String = ""
 var phase: String = ""
